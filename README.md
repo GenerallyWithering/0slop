@@ -1,155 +1,63 @@
 # 0Slop
 
-**Say what you want, plan it together, and get an app that works. No code reading, no terminal.**
+**Tell Claude what app you want, plan it together, and get one that works. You don't read code and you never open a terminal.**
 
-> **Works on a Mac.** Windows is built in, but nobody has tried it on a real Windows computer yet.
+I build apps by talking to Claude, and the same things kept going wrong. One bot did everything, so it was slow. It said "done", and then I found the bugs. It asked my permission for things it could have checked itself. I kept adding features until the project was a mess. And my rules were in a text file, so nothing made Claude follow them.
 
-0Slop goes into every project I make with Claude Code. It gives Claude a team of agents, a way of working, and rules that scripts enforce.
+So I made 0Slop. It gives Claude a team of agents, a way of working, and rules it can't skip.
 
-## Why I made it
+It works on a Mac. Windows is built in, but nobody has tried it on a real Windows computer yet.
 
-I build apps by talking to Claude. The same things kept going wrong:
+## How it goes
 
-- One bot did everything, so it was slow.
-- It said "done", and then I found the bugs.
-- It kept asking me for permission, even for things it could have checked itself.
-- I kept adding features before the first one was finished, until the project was too big and messy.
-- The rules were in a text file, so nothing made Claude follow them.
+1. **You ramble about your idea.** Claude asks one question at a time and tells you where the idea is weak.
+2. **You make a plan together.** You see about how much of your weekly Claude usage each feature takes.
+3. **You say "go".** Claude stops asking and starts building, with several agents at once.
+4. **Other agents try to break it.** One tests the new feature, another clicks around like a real person. Bugs that matter get fixed before it goes in.
+5. **You get the app.** On a Mac it lands in Applications, like any other app. If you don't like a change, say "undo that".
 
-0Slop is my answer to each of those.
+Found a bug? Just say so. No plan needed, and it gets a test so it doesn't come back.
 
-## What it stands for
+Claude always asks before it deletes your data, sends something to other people, or spends money.
 
-**1. Deeper, not bigger.** One feature gets finished before the next one starts. New ideas go on a list for later.
+## Install it
 
-**2. Always a plan first.** You and Claude go back and forth until the plan is right. Then you say "go", and only what's in the plan gets built.
+You need the Claude desktop app, a Claude plan that includes Claude Code, and a free GitHub account for the backup of your apps.
 
-**3. Prove it, don't ask me.** Claude doesn't need my permission when it has proof: the tests pass, QA used the app, and there's a way back. If it can't prove it, that's its problem to fix.
-
-**4. Rules are code.** A rule in a text file is a suggestion. In 0Slop, scripts check the work, and the strict ones send the agent back when it's wrong.
-
-**5. If somebody's parents can't use it, it isn't done.** Every screen has to work with big text, on a TV, from the couch.
-
-## How a job goes
-
-1. **You ramble.** Claude asks one question at a time and tells you where the idea is weak.
-2. **You plan it together.** Each feature shows about how much of a week's usage it takes.
-3. **You say "go".**
-4. **Several agents build it at the same time.** Each has its own copy of the project, so they don't get in each other's way.
-5. **QA tries to break it.** One agent tests the new feature. Another just clicks around, like a real person.
-6. **It checks itself against the plan**, line by line.
-7. **It installs the app and tells you what changed.** An app lands in Applications, or in the Start menu on Windows, like every other app. You can say "undo that", and Claude first says what goes away.
-
-If you report a bug, you skip the plan. It gets fixed, with a test so it doesn't come back.
-
-It always asks before it deletes your data, sends something to other people, or spends money.
-
-## What works today
-
-Argus, a real Mac app that I use, was built with it. It also made changes in a copy of a large app that was there before, and a small website from start to finish.
-
-| Part | Now |
-|---|---|
-| `/new-project` turns an idea into an app | Works for Mac apps and websites |
-| `/existing-project` puts 0Slop in something you already have, without changing your files | Works |
-| Several agents that build at the same time, each in its own copy | Works |
-| QA that has to prove each bug with a failing test | Works |
-| Real pictures to pick a look from, in light and dark | Works |
-| Mac apps land in Applications, with their own icon | Works |
-| "Undo that" | Works |
-| 25 rules checked by scripts, for code, secrets and screens | Works. 6 send the agent back. The other 19 are on trial and only warn |
-| Windows | Built, but nobody has tried it on a real Windows computer yet |
-
-It also adjusts to your Claude plan. It sees which one you have, or asks once:
-
-| You have | Agents that build at once |
-|---|---|
-| Pro | 1 |
-| Max | 5 |
-| Ultra | As many as there are separate parts |
-| No plan, you pay for what you use | 3, and it stops at the dollars you allow for a feature |
-
-## Start
-
-You need the Claude desktop app and a Claude plan that includes Claude Code. The backup of a new app needs a free GitHub account. You never open a terminal.
-
-1. Open the **Code** tab in the Claude app, and start a new chat in any folder.
-2. Say: **Install 0Slop from** and paste the address of this page.
-3. Say yes when Claude asks to install something that's missing, like git or Python. It tells you what each one is for.
-4. Claude shows you five short steps. Open a new chat and start with the first one.
-
-**Did someone give you 0Slop as a folder?** Then say: **Install 0Slop from the folder 0slop in my Downloads.**
-
-To get the newest version later, say the same sentence again. Type `/0slop` to see the five steps again. [GUIDE.md](GUIDE.md) explains the rest.
+1. Open the **Code** tab in the Claude app and start a new chat.
+2. Say **Install 0Slop from** and paste the address of this page. Claude's own steps for that are in `for-claude/`.
+3. Say yes when Claude asks to install something that's missing. It tells you what it's for.
 
 <!-- Claude: you install this with the steps in for-claude/install.md. Read that file first. -->
 
-## What the scripts check
+Say the same sentence again when you want the newest version.
 
-**The code**
-- No errors that get swallowed without anyone knowing
-- No random waits that hide a bug
-- No passwords or keys
-- No giant files and no leftovers
-- No tests that are switched off
+## Use it
 
-**The screens**
-- Words you can read, in light and dark mode
-- Buttons big enough to click
-- Nothing cut off or overlapping, in small and large windows
-- One main button per screen, and it never deletes anything
-- Large text on a TV: everything fits and nothing looks squished
+- **New app:** open an empty folder in a new chat and type `/new-project`. It makes Mac apps and websites.
+- **Something you already have:** open its folder in a new chat and type `/existing-project`. Your files don't change, and "take 0Slop out" removes all of it.
+- **Forgot how it works:** type `/0slop`.
 
-Agents can't loosen these rules. Every rule is also tested itself: it has to catch planted mistakes and leave good code alone. If it doesn't, it isn't used.
+[GUIDE.md](GUIDE.md) has the rest.
 
-New rules start on trial, so they only warn. After 10 jobs, the ones with nothing left to complain about get to send an agent back. A new project starts with 6 strict rules: hidden errors, random waits, passwords, files that can't be read, comments that switch a check off, and a rule book that gets too long.
+## What I believe
 
-## What about pstack?
-
-[pstack](https://github.com/cursor/plugins/tree/main/pstack) is Lauren Tan's set of skills for AI agents. It's really good, and I didn't want to reinvent it, so it's one of the tools in 0Slop.
-
-| | pstack | 0Slop |
-|---|---|---|
-| What it is | Skills that tell an agent how to work | A whole way of making an app, from idea to installed |
-| Made for | People who write code | People who talk to Claude and don't read code |
-| Rules | Advice the agent should follow | Scripts that send the agent back |
-| Testing | Agents review the code | QA uses the app and has to prove each bug |
-
-You can use any part of it yourself, in any project: type `/pstack` and a name, like `/pstack bro` for "say that again in plain words".
-
-## What's in the folder
-
-| Folder | What it is |
-|---|---|
-| `install_skills.py` | Installs 0Slop, or brings it up to date |
-| `for-claude/` | The install steps that Claude follows, in `install.md` |
-| `0slop/` | The five first steps |
-| `new-project/` | Turns an idea into a project, with a starter app for Mac and one for the web |
-| `existing-project/` | Puts 0Slop in a project you already have, and takes it out again |
-| `project/` | The part that gets copied into your project: agents, checks and rules |
-| `update-project/` | Gives an older project the newest 0Slop, with `/update-project` |
-| `tests/` and `trial/` | Tests for 0Slop itself |
-| `GUIDE.md` | How to use it, for people |
-| `TRY-THIS.md` | What still has to be tried on a real computer |
+- **Deeper, not bigger.** One feature gets finished before the next one starts. New ideas go on a list for later.
+- **Always a plan first.** Only what's in the plan gets built.
+- **Prove it, don't ask me.** If the tests pass and there's a way back, Claude doesn't need my permission.
+- **Rules are code.** Scripts check the work, and the strict ones send the agent back. They look for hidden errors, passwords in the code, text you can't read and buttons that are too small.
+- **If somebody's parents can't use it, it isn't done.** Big text, on a TV, from the couch.
 
 ## Questions
 
-**Does it cost anything?** 0Slop doesn't. It uses your Claude plan, and more agents use it up faster. It doesn't use anything paid on GitHub.
+**What does it cost?** 0Slop is free. It uses your Claude plan, and more agents use it up faster. On Pro one agent builds at a time, on Max five.
 
-**Does my app go online?** The code of a new app goes to a private GitHub repo, as a backup. For something you already have, you decide. Nobody else can see it unless you share it.
+**Can other people see my app?** Not unless you share it. A new app is backed up in a private GitHub repo. For something you already have, you decide.
 
-**What if a rule is wrong?** Say so. Claude explains the problem, and you can allow an exception for one file.
-
-**Can I use it in an app I already have?** Yes. Open it in a new chat and type `/existing-project`. None of your files change, and "take 0Slop out" removes all of it.
-
-## License
-
-[MIT](LICENSE). You can use it, change it and share it. There is no guarantee.
-
-0Slop is not made by Anthropic, and has nothing to do with other tools called ZeroSlop.
+**Has it built anything real?** Yes. I use it for Argus, my own Mac app.
 
 ## Thanks
 
-- **Lauren Tan** for pstack (MIT license), and for showing that rules should be code
-- **Meng To** for the skills against AI-looking design (MIT license)
-- **Vorta, httpx, Epic Stack, Bulletproof React and Maccy**, the open-source apps that 0Slop links to as examples of good code
+Lauren Tan made [pstack](https://github.com/cursor/plugins/tree/main/pstack), the skills that a lot of this runs on, and showed me that rules should be code. Meng To made the skills against AI-looking design. Vorta, httpx, Epic Stack, Bulletproof React and Maccy are the apps I point Claude to for good code.
+
+[MIT license](LICENSE)
