@@ -228,11 +228,11 @@ def test_half_a_folder_is_noticed(home, given) -> None:
 
 
 def test_there_is_one_way_to_get_python_on_windows() -> None:
-    """The README named another one, and that brings no python3."""
-    named = [name for name in ("README.md", "install_skills.py", "new-project/setup.py", "project/checks/computer.py") if "Python.Python" in (KIT / name).read_text()]
+    """The install steps named another one, and that brings no python3."""
+    named = [name for name in ("for-claude/install.md", "install_skills.py", "new-project/setup.py", "project/checks/computer.py") if "Python.Python" in (KIT / name).read_text()]
     assert not named
     for step in ("winget install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity", "pymanager install --configure -y", "pymanager install 3.14"):
-        assert step in (KIT / "README.md").read_text() and step in computer.NO_PYTHON3
+        assert step in (KIT / "for-claude/install.md").read_text() and step in computer.NO_PYTHON3
 
 
 def test_after_winget_the_app_has_to_open_again(given, monkeypatch) -> None:
@@ -243,3 +243,9 @@ def test_after_winget_the_app_has_to_open_again(given, monkeypatch) -> None:
     needs = script["missing"]()
     monkeypatch.undo()
     assert "winget install --id Git.Git" in needs[0] and "close the Claude app and open it again" in needs[0]
+
+
+def test_claude_finds_the_install_steps_that_the_person_does_not_see() -> None:
+    page = (KIT / "README.md").read_text()
+    assert "for-claude/install.md" in page and "`for-claude/`" in page
+    assert "xcode-select" not in page and "git clone" not in page

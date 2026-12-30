@@ -82,14 +82,7 @@ You need the Claude desktop app and a Claude plan that includes Claude Code. The
 
 To get the newest version later, say the same sentence again. Type `/0slop` to see the five steps again. [GUIDE.md](GUIDE.md) explains the rest.
 
-### For Claude: how to install this
-
-The person doesn't write code. Do all of this yourself, and only tell them in plain words what you do and what you need a yes for.
-
-1. **Python and git.** On a Mac, run `xcode-select -p` first. If it fails, both are missing: say so, and after a yes run `xcode-select --install`. They click Install in the window that opens. On Windows, `python3 --version` has to work. If it doesn't, after a yes: `winget install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity`, `pymanager install --configure -y` and `pymanager install 3.14`. Then they close the Claude app and open it again.
-2. **Get the folder.** Did they give you one, or a zip? Use that, and unpack a zip in a new temporary folder. Is `~/0slop` there already, and did they give you nothing? Go to step 3. Else run `git clone <address>` in a new temporary folder. Without git, download `<address>/archive/refs/heads/main.zip`. If GitHub says it doesn't exist, ask for the folder.
-3. **Run the script** `install_skills.py` in that folder, or in `~/0slop`: `python3 "<folder>/install_skills.py"`. It puts everything in its place and can run again at any time.
-4. **Do what it says,** until it gives you the five steps. Never delete or move something of theirs to make it fit without asking.
+<!-- Claude: you install this with the steps in for-claude/install.md. Read that file first. -->
 
 ## What the scripts check
 
@@ -129,6 +122,7 @@ You can use any part of it yourself, in any project: type `/pstack` and a name, 
 | Folder | What it is |
 |---|---|
 | `install_skills.py` | Installs 0Slop, or brings it up to date |
+| `for-claude/` | The install steps that Claude follows, in `install.md` |
 | `0slop/` | The five first steps |
 | `new-project/` | Turns an idea into a project, with a starter app for Mac and one for the web |
 | `existing-project/` | Puts 0Slop in a project you already have, and takes it out again |
