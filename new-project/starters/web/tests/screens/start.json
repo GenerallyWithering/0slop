@@ -1,0 +1,11 @@
+{
+  "start": "npx vite --port {port} --strictPort",
+  "looks": {
+    "largest text": { "look": "{\"textSize\":\"Extra large\",\"font\":\"Monospace\"}" },
+    "purple": { "look": "{\"accent\":\"Purple\",\"font\":\"Serif\"}" },
+    "pink": { "look": "{\"accent\":\"Pink\"}" },
+    "orange": { "look": "{\"accent\":\"Orange\"}" },
+    "green": { "look": "{\"accent\":\"Green\"}" },
+    "gray": { "look": "{\"accent\":\"Gray\"}" }
+  }
+}

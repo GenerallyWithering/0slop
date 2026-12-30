@@ -1,0 +1,7 @@
+{
+  "options": {
+    "doNotFollow": { "path": "node_modules" },
+    "tsPreCompilationDeps": "specify",
+    "exclude": { "path": "node_modules|\\.(css|svg|png)$" }
+  }
+}

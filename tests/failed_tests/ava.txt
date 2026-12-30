@@ -1,0 +1,44 @@
+
+  × [fail]: b › adds one
+  √ b › is fine
+  × [fail]: sum › adds one
+  √ sum › is fine
+  ─
+
+  b › adds one
+
+  ava/b.mjs:2
+
+   1: import test from 'ava';                                                   
+   2: test('adds one', t => { t.is(1+1,3); }); test('is fine', t => { t.pass();…
+   3:                                                                           
+
+  Difference (- actual, + expected):
+
+  - 2
+  + 3
+
+  › file://ava/b.mjs:2:27
+  › async Promise.all (index 0)
+
+
+
+  sum › adds one
+
+  ava/sum.mjs:2
+
+   1: import test from 'ava';                                                   
+   2: test('adds one', t => { t.is(1+1,3); }); test('is fine', t => { t.pass();…
+   3:                                                                           
+
+  Difference (- actual, + expected):
+
+  - 2
+  + 3
+
+  › file://ava/sum.mjs:2:27
+  › async Promise.all (index 0)
+
+  ─
+
+  2 tests failed

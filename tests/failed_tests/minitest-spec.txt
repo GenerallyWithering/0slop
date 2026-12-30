@@ -1,0 +1,19 @@
+Run options: --seed 49179
+
+# Running:
+
+FE
+
+Finished in 0.001070s, 1869.4541 runs/s, 934.7271 assertions/s.
+
+  1) Failure:
+sum of things#test_0001_adds one [test/spec_test.rb:3]:
+Expected: 3
+  Actual: 2
+
+  2) Error:
+sum of things#test_0002_blows up:
+RuntimeError: x
+    test/spec_test.rb:4:in `block (2 levels) in <main>'
+
+2 runs, 1 assertions, 1 failures, 1 errors, 0 skips

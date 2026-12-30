@@ -1,0 +1,6 @@
+# Places where a rule is allowed to be broken. checks/allow.py adds one after the person says yes.
+#
+# [[exception]]
+# path = "src/app/hotkey.py"
+# rule = "no-timer-fix"
+# reason = "The system callback must return before the app does any work."

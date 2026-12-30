@@ -1,0 +1,3 @@
+# Rules that proved themselves, so they block now. The others on trial in rules.toml only warn. checks/trial.py adds them.
+blocking = [
+]

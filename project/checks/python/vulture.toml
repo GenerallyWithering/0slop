@@ -1,0 +1,11 @@
+# These look unused, but PyQt, pytest or Python itself calls them.
+[tool.vulture]
+min_confidence = 60
+ignore_decorators = ["@pyqtProperty*", "@pytest.*", "@override", "@typing.override", "@*.setter"]
+ignore_names = [
+  "*Event", "eventFilter", "event", "sizeHint", "minimumSizeHint", "heightForWidth", "hasHeightForWidth",
+  "paint", "createEditor", "setEditorData", "setModelData", "updateEditorGeometry", "displayText", "initStyleOption",
+  "data", "setData", "headerData", "rowCount", "columnCount", "flags", "index", "parent", "mimeData", "mimeTypes",
+  "dropMimeData", "supportedDropActions", "canFetchMore", "fetchMore", "sort", "filterAcceptsRow", "lessThan",
+  "Meta", "accept", "reject", "done", "run", "validate", "visit_*", "do_*", "handle_*", "test_*", "Test*",
+]

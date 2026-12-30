@@ -1,0 +1,63 @@
+/* Every color, font, text size and space of the app. The Appearance settings change them here. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f4f5, #18181b);
+  --card: light-dark(#ffffff, #27272a);
+  --words: light-dark(#18181b, #f4f4f5);
+  --quiet: light-dark(#52525b, #a1a1aa);
+  --line: light-dark(#71717a, #a1a1aa);
+  --accent: light-dark(#1d4ed8, #93c5fd);
+  --on-accent: light-dark(#ffffff, #18181b);
+  --problem: light-dark(#b91c1c, #fca5a5);
+  --warning: light-dark(#b45309, #fcd34d);
+  --good: light-dark(#15803d, #86efac);
+
+  --space-s: 0.5rem;
+  --space-m: 1rem;
+  --space-l: 1.5rem;
+  --space-xl: 2rem;
+  --title: 1.5rem;
+  --small: 0.875rem;
+  --big: 2.25rem;
+
+  font: 100%/1.5 system-ui, sans-serif;
+  color: var(--words);
+  background: var(--page);
+}
+/* https://tailwindcss.com/docs/colors, shade 700 on light and 300 on dark */
+:root[data-accent="Purple"] { --accent: light-dark(#7e22ce, #d8b4fe); }
+:root[data-accent="Pink"] { --accent: light-dark(#be185d, #f9a8d4); }
+:root[data-accent="Orange"] { --accent: light-dark(#c2410c, #fdba74); }
+:root[data-accent="Green"] { --accent: light-dark(#15803d, #86efac); }
+:root[data-accent="Gray"] { --accent: light-dark(#3f3f46, #d4d4d8); }
+:root[data-font="Serif"] { font-family: ui-serif, Georgia, serif; }
+:root[data-font="Monospace"] { font-family: ui-monospace, Menlo, monospace; }
+:root[data-text-size="Large"] { font-size: 125%; }
+:root[data-text-size="Extra large"] { font-size: 150%; }
+
+body { margin: 0; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-m); padding: var(--space-m) var(--space-l); }
+main { max-width: 65ch; margin-inline: auto; padding: var(--space-l); }
+h1 { font-size: var(--title); margin: 0 0 var(--space-m); }
+h2 { font-size: 1rem; margin: 0; }
+a { color: var(--accent); }
+header a, nav a { display: inline-block; padding-block: var(--space-s); }
+nav { display: flex; flex-wrap: wrap; gap: var(--space-m); margin-bottom: var(--space-l); }
+nav a[aria-current="page"] { font-weight: 600; text-decoration-thickness: 2px; }
+section { display: grid; justify-items: start; gap: var(--space-m); }
+label { display: grid; gap: var(--space-s); }
+button, select, input, textarea { font: inherit; padding: var(--space-s) var(--space-m); max-width: 100%; }
+button { color: var(--words); background: var(--page); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+/* The one main button of a screen. */
+button[data-main] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* What belongs together, on a surface of its own. */
+.card { display: grid; gap: var(--space-s); padding: var(--space-m); background: var(--card); border-radius: 12px; }
+/* The numbers a screen is opened for: <p class="card"><span>Paid</span><strong class="number">€1,240</strong><span>9 of 12 bills</span></p> */
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-m); }
+.number { font-size: var(--big); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.quiet { color: var(--quiet); }
+.good { color: var(--good); }
+.warning { color: var(--warning); }
+.problem { color: var(--problem); }
+[role="alert"] { color: var(--problem); margin: 0; }

@@ -1,0 +1,8 @@
+:root {
+  --accent: #2563eb;
+  --space: 12px;
+}
+.title {
+  font-size: 22px;
+  color: rgb(29 29 31);
+}

@@ -1,0 +1,15 @@
+{
+  "name": "web-checks",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "knip": "6.59.0",
+    "playwright": "1.66.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: sum
+    # Subtest: adds one
+    not ok 1 - adds one
+      ---
+      duration_ms: 1.066866
+      type: 'test'
+      location: '/tmp/lang/node/nodetest/sum.test.js:2:25'
+      failureType: 'testCodeFailure'
+      error: '2 == 3'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 3
+      actual: 2
+      operator: '=='
+      stack: |-
+        TestContext.<anonymous> (/tmp/lang/node/nodetest/sum.test.js:2:55)
+        Test.runInAsyncScope (node:async_hooks:214:14)
+        Test.run (node:internal/test_runner/test:1047:25)
+        Test.start (node:internal/test_runner/test:944:17)
+        node:internal/test_runner/test:1440:71
+        node:internal/per_context/primordials:466:82
+        new Promise (<anonymous>)
+        new SafePromise (node:internal/per_context/primordials:435:3)
+        node:internal/per_context/primordials:466:9
+        Array.map (<anonymous>)
+      ...
+    # Subtest: is fine
+    ok 2 - is fine
+      ---
+      duration_ms: 0.122808
+      type: 'test'
+      ...
+    1..2
+not ok 1 - sum
+  ---
+  duration_ms: 1.919711
+  type: 'suite'
+  location: '/tmp/lang/node/nodetest/sum.test.js:2:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: alone
+not ok 2 - alone
+  ---
+  duration_ms: 0.192389
+  type: 'test'
+  location: '/tmp/lang/node/nodetest/sum.test.js:3:1'
+  failureType: 'testCodeFailure'
+  error: '1 == 2'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/lang/node/nodetest/sum.test.js:3:30)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Suite.postRun (node:internal/test_runner/test:1173:19)
+    Suite.run (node:internal/test_runner/test:1457:10)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: later
+not ok 3 - later # TODO
+  ---
+  duration_ms: 0.144031
+  type: 'test'

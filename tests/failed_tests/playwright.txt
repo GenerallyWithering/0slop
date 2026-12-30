@@ -1,0 +1,25 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 playwright/a.spec.mjs:2:30 › sum › adds one (5ms)
+  ✓  2 playwright/a.spec.mjs:2:80 › sum › is fine (1ms)
+
+
+  1) playwright/a.spec.mjs:2:30 › sum › adds one ───────────────────────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 2
+
+      1 | import {test,expect} from '@playwright/test';
+    > 2 | test.describe('sum', () => { test('adds one', () => { expect(1+1).toBe(3); }); test('is fine', () => {}); });
+        |                                                                   ^
+      3 |
+        at /tmp/lang/node/playwright/a.spec.mjs:2:67
+
+    Error Context: test-results/a-sum-adds-one/error-context.md
+
+  1 failed
+    playwright/a.spec.mjs:2:30 › sum › adds one ────────────────────────────────────────────────────
+  1 passed (898ms)

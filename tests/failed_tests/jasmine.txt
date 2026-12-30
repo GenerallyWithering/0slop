@@ -1,0 +1,16 @@
+Randomized with seed 84867
+Started
+F.
+
+Failures:
+1) sum adds one
+  Message:
+    Expected 2 to be 3.
+  Stack:
+        at <Jasmine>
+        at UserContext.<anonymous> (/tmp/lang/node/jasmine/sum.spec.js:1:60)
+        at <Jasmine>
+
+2 specs, 1 failure
+Finished in 0.003 seconds
+Randomized with seed 84867 (jasmine --random=true --seed=84867)

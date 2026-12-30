@@ -1,0 +1,25 @@
+[lint]
+select = ["TID251", "S110", "S112", "E722", "ANN0", "ANN2"]
+
+[lint.flake8-annotations]
+mypy-init-return = true
+
+[lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "no-timer-fix"
+"asyncio.sleep".msg = "no-timer-fix"
+"PyQt6.QtCore.QTimer.singleShot".msg = "no-timer-fix"
+"PyQt6.QtCore.QThread.sleep".msg = "no-timer-fix"
+"PyQt6.QtCore.QThread.msleep".msg = "no-timer-fix"
+"PyQt6.QtCore.QThread.usleep".msg = "no-timer-fix"
+"threading.Timer".msg = "no-timer-fix"
+"PyQt6.QtTest.QTest.qWait".msg = "no-timer-fix"
+"PyQt6.QtTest.QTest.qSleep".msg = "no-timer-fix"
+"pytest.skip".msg = "no-skipped-tests"
+"pytest.xfail".msg = "no-skipped-tests"
+"pytest.importorskip".msg = "no-skipped-tests"
+"pytest.mark.skip".msg = "no-skipped-tests"
+"pytest.mark.xfail".msg = "no-skipped-tests"
+"unittest.skip".msg = "no-skipped-tests"
+"unittest.skipIf".msg = "no-skipped-tests"
+"unittest.skipUnless".msg = "no-skipped-tests"
+"unittest.SkipTest".msg = "no-skipped-tests"

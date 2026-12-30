@@ -1,0 +1,27 @@
+
+
+  !!
+
+  0 passing (2ms)
+  2 failing
+
+  1) stands alone:
+     Error: x
+      at Context.<anonymous> (mocha/deep.js:2:34)
+      at process.processImmediate (node:internal/timers:484:21)
+
+  2) sum
+       inner
+         adds: one:
+
+      AssertionError [ERR_ASSERTION]: 2 == 3
+      + expected - actual
+
+      -2
+      +3
+      
+      at Context.<anonymous> (mocha/deep.js:3:82)
+      at process.processImmediate (node:internal/timers:484:21)
+
+
+

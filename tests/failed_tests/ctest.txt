@@ -1,0 +1,15 @@
+Internal ctest changing into directory: /tmp/lang/cmake/build
+Test project /tmp/lang/cmake/build
+    Start 1: adds_one
+1/2 Test #1: adds_one .........................***Failed    0.00 sec
+
+    Start 2: fine
+2/2 Test #2: fine .............................   Passed    0.01 sec
+
+50% tests passed, 1 tests failed out of 2
+
+Total Test time (real) =   0.01 sec
+
+The following tests FAILED:
+	  1 - adds_one (Failed)
+Errors while running CTest

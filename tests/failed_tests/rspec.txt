@@ -1,0 +1,20 @@
+F.
+
+Failures:
+
+  1) sum adds one
+     Failure/Error: it("adds one") { expect(1+1).to eq 3 }
+
+       expected: 3
+            got: 2
+
+       (compared using ==)
+     # ./spec/sum_spec.rb:2:in `block (2 levels) in <top (required)>'
+
+Finished in 0.00407 seconds (files took 0.06929 seconds to load)
+2 examples, 1 failure
+
+Failed examples:
+
+rspec ./spec/sum_spec.rb:2 # sum adds one
+

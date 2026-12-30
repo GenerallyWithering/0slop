@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Delete the note?</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1d1d1f; background: #ffffff; }
+      h1 { margin: 0 0 12px; font-size: 24px; }
+      button { min-height: 36px; padding: 0 14px; font: inherit; color: #1d1d1f; background: #e8e8ed; border: 1px solid #8e8e93; border-radius: 6px; }
+      input { min-height: 36px; font: inherit; box-sizing: border-box; max-width: 100%; }
+      label { display: block; }
+      [data-main] { color: #ffffff; background: #1d4ed8; }
+      .saved { display: none; color: #eeeeee; font-size: 9px; }
+    </style>
+  </head>
+  <body>
+    <h1>Shopping</h1>
+    <p>Buy tea and milk.</p>
+    <button type="button" data-main>Edit</button>
+    <p class="saved">Saved</p>
+    <dialog>
+      <p>You cannot undo this.</p>
+      <button type="button" data-main>Delete</button>
+    </dialog>
+    <div hidden>
+      <button type="button" data-main>Next step</button>
+      <button type="button">×</button>
+    </div>
+  </body>
+</html>

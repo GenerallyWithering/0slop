@@ -1,0 +1,19 @@
+TAP version 13
+not ok 1 - adds one
+  ---
+    name: AssertionError
+    assertion: t.is()
+    details:
+      'Difference (- actual, + expected):': |-
+        - 2
+        + 3
+    message: ''
+    at: 'file:///tmp/lang/node/ava/sum.mjs:2'
+  ...
+ok 2 - is fine
+
+1..2
+# tests 2
+# pass 1
+# fail 1
+

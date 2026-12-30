@@ -1,0 +1,19 @@
+{
+  "any_case": [
+    "^\\W*(previously|formerly|originally)\\b",
+    "\\b(this|it|we|that|there|they|which|here) used to\\b|\\bused to (be|have|live|do|return|crash|call|happen|sit|take|use|run|show)\\b",
+    "\\b(was|were)\\b.*\\b(until|earlier)\\b|\\bwas [\\d\"'].* before\\b|(^\\W*|\\bwe )no longer\\b",
+    "(^\\W*|\\b(was|were|been|we|now|i) )(changed|renamed|moved|switched|converted|refactored|migrated|replaced|rewritten|rewrote|ported|bumped|lowered|increased|reduced|extracted|split) (from|to|in|on|by|out|here|after|it|this|the|because|since)\\b",
+    "\\b(added|changed|updated|removed|fixed|rewritten|written|modified|edited|moved|renamed)\\b.{0,30}\\b(on|in|by|for)\\s+(\\d|v\\d|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b)",
+    "\\b(fixed|fixes|fix for|bugfix|hotfix)\\b.*(#\\d+|\\bbug\\b|\\bissue\\b|[A-Z]+-\\d+)",
+    "\\b(as|like) (requested|asked|discussed|agreed)\\b(?! at\\b)|\\b(requested|asked for|suggested|wanted) by\\b|\\bper \\w+('s)? (request|feedback|review)\\b",
+    "^\\W*(replaced|swapped|switched|changed|fixed|updated|added|removed) .*\\b(with|for|from|to)\\b",
+    "^\\W*(fixed|changed|updated|added|removed|new) (on )?(19|20)\\d\\d-\\d\\d",
+    "\\b(old|previous|earlier) (version|implementation|approach|code|way|behaviou?r|layout|design|logic)\\b",
+    "^\\W*\\(?((19|20)\\d\\d-\\d\\d-\\d\\d|\\d{1,2}[./]\\d{1,2}[./](\\d\\d){1,2})\\b"
+  ],
+  "exact_case": [
+    "^\\W*(NEW|New|UPDATED?|Updated?|CHANGED?|Changed?|ADDED|Added|REMOVED|Removed|EDIT(ED)?|Edit(ed)?|FIX(ED)?|Fix(ed)?|[vV]\\d+(\\.\\d+)*)\\s*(\\([^)]*\\))?\\s*:",
+    "\\b([Aa]dded|[Cc]hanged|[Uu]pdated|[Rr]emoved|[Ff]ixed|[Rr]ewritten|[Ww]ritten|[Mm]odified|[Ee]dited|[Mm]oved|[Rr]enamed)\\b.{0,30}\\bby [A-Z][a-z]+\\W*$"
+  ]
+}

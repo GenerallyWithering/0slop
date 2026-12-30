@@ -1,0 +1,25 @@
+   Compiling t v0.1.0 (/tmp/lang/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src/lib.rs (target/debug/build/t/23c11a0c47e2ca06/out/t-23c11a0c47e2ca06)
+
+running 2 tests
+test tests::adds_one ... FAILED
+test tests::fine ... ok
+
+failures:
+
+---- tests::adds_one stdout ----
+
+thread 'tests::adds_one' (23441) panicked at src/lib.rs:2:62:
+assertion `left == right` failed
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::adds_one
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

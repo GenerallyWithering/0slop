@@ -1,0 +1,131 @@
+id: every-error-ignored
+language: python
+severity: error
+message: no-ignored-errors
+rule:
+  kind: except_clause
+  regex: '^except\*?(\s+\(?((Base)?Exception|AssertionError)\)?(\s+as\s+\w+)?)?\s*:'
+  has:
+    kind: block
+    not:
+      has:
+        not:
+          any:
+            - kind: pass_statement
+            - kind: continue_statement
+            - kind: comment
+            - {kind: expression_statement, regex: '^\.\.\.$'}
+            - {kind: return_statement, regex: '^return(\s+(None|True|False|\[\]|\{\}|\(\)|""|''''|-?\d+))?$'}
+---
+id: error-thrown-in-the-bin
+language: python
+severity: error
+message: no-ignored-errors
+rule:
+  kind: except_clause
+  has:
+    kind: block
+    has: {kind: expression_statement, regex: '^_ = \w+$', nthChild: {position: 1, reverse: true}}
+---
+id: suppress-every-error
+language: python
+severity: error
+message: no-ignored-errors
+rule:
+  kind: call
+  all:
+    - has: {field: function, regex: '(^|\.)suppress$'}
+    - has: {field: arguments, has: {regex: '^(Base)?Exception$'}}
+---
+id: wait-in-test
+language: python
+severity: error
+message: no-timer-fix
+rule:
+  any:
+    - pattern: qtbot.wait($$$)
+    - pattern: $LOOP.call_later($$$)
+---
+id: test-skips-itself
+language: python
+severity: error
+message: no-skipped-tests
+rule:
+  pattern: self.skipTest($$$)
+---
+id: test-skipped-here
+language: python
+severity: error
+message: no-skipped-tests
+rule:
+  any:
+    - pattern: pytest.mark.skipif($$$)
+    - pattern: mark.skipif($$$)
+  # Some tests can only run on one system.
+  not: {has: {stopBy: end, pattern: sys.platform}}
+---
+id: color-in-code
+language: python
+severity: error
+message: style-file-only
+rule:
+  any:
+    - pattern: QColor($$$ARGS)
+    - pattern: QtGui.QColor($$$ARGS)
+    - {kind: call, has: {field: function, regex: 'QColor\.from\w+$'}}
+  has: {field: arguments, has: {any: [{kind: string}, {kind: integer}]}}
+---
+id: style-in-sheet
+language: python
+severity: error
+message: style-file-only
+rule:
+  kind: string
+  inside: {stopBy: end, kind: call, has: {field: function, regex: 'setStyleSheet$'}}
+  regex: '(?i)#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(\s*\d|\bfont(-size|-family)?\s*:[^;]*(\d|")|\b(padding|margin|spacing|border-radius)[a-z-]*\s*:[^;]*[1-9]'
+---
+id: number-in-layout
+language: python
+severity: error
+message: style-file-only
+rule:
+  kind: call
+  all:
+    - has: {field: function, regex: '\.(setSpacing|setHorizontalSpacing|setVerticalSpacing|addSpacing|setContentsMargins|setPointSize|setPointSizeF|setPixelSize)$'}
+    - has: {field: arguments, has: {any: [{kind: integer}, {kind: float}], not: {regex: '^0$'}}}
+---
+id: font-in-code
+language: python
+severity: error
+message: style-file-only
+rule:
+  any:
+    - pattern: QFont($$$ARGS)
+    - pattern: QtGui.QFont($$$ARGS)
+  has: {field: arguments, has: {any: [{kind: string}, {kind: integer}]}}
+---
+id: style-in-text
+language: python
+severity: error
+message: style-file-only
+rule: {kind: string, regex: '(?i)<\w[^>]*style\s*=[^>]*(color|font-size|font-family|padding|margin)\s*:\s*[^{\s]'}
+---
+id: margins-in-code
+language: python
+severity: error
+message: style-file-only
+rule:
+  kind: call
+  all:
+    - has: {field: function, regex: '\bQMarginsF?$'}
+    - has: {field: arguments, has: {any: [{kind: integer}, {kind: float}], not: {regex: '^0$'}}}
+---
+id: font-family-in-code
+language: python
+severity: error
+message: style-file-only
+rule:
+  kind: call
+  all:
+    - has: {field: function, regex: '\.(setFamily|setFamilies)$'}
+    - has: {field: arguments, has: {stopBy: end, kind: string}}

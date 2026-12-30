@@ -1,0 +1,157 @@
+# Every rule: why it exists, how to fix what it finds, and where it comes from.
+# "trial = true" means it only warns, until it proved itself. blocking.toml lists the ones that did.
+
+[no-timer-fix]
+why = "This wait hides a timing bug."
+fix = "connect to the signal or event that fires when the work is done."
+from = "An app built with AI: fixed waits in tests and screens"
+
+[no-ignored-errors]
+why = "This error is caught and thrown away, so nobody finds out."
+fix = "handle it, show it to the user, or let it go up."
+from = "An app built with AI: swallowed errors"
+
+[no-switch-off-comments]
+why = "This comment switches a check off."
+fix = "remove it and fix the code. If the rule is wrong here, ask the person for an exception."
+from = "The other rules are worth nothing without it"
+
+[file-must-parse]
+why = "This file can't be read, so it can't be checked."
+fix = "fix the syntax error."
+from = "The other rules can't run without it"
+
+[no-secrets]
+why = "This looks like a password, key or token. Agents push without asking, so it would leave this computer."
+fix = "take it out and read it from the environment or the keychain."
+from = "https://github.com/gitleaks/gitleaks"
+
+[one-page]
+why = "CLAUDE.md is longer than 60 lines. Every chat reads all of it, so long ones cost tokens and get skipped."
+fix = "remove what a check, a skill or the code already says."
+from = "An app built with AI: rules repeated in several files"
+
+[short-files]
+trial = true
+why = "This file is longer than 500 lines."
+fix = "move one job out of it into a file of its own."
+from = "An app built with AI: giant files"
+
+[types-match]
+trial = true
+why = "A type is missing or doesn't match."
+fix = "give every function its types, and handle the case the message names."
+from = "An app built with AI: no type checker"
+
+[breaks-when-it-runs]
+trial = true
+why = "Plain JavaScript has no types, so nothing stops this mistake before the app breaks on it."
+fix = "fix what the message names. A name that comes from another script: write /* global name */ on the first line."
+from = "https://eslint.org/docs/latest/rules/#possible-problems"
+
+[no-skipped-tests]
+trial = true
+why = "This test is switched off, or it switches others off."
+fix = "fix it, or delete it if the feature is gone."
+from = "https://docs.astral.sh/ruff/settings/#lint_flake8-tidy-imports_banned-api"
+
+[no-history-comments]
+trial = true
+why = "This comment tells what the code used to be or who changed it. Git already knows, and it goes out of date."
+fix = "delete it, or say why the code is like this now."
+from = "An app built with AI: dates and names in comments"
+
+[core-without-windows]
+trial = true
+why = "Core code uses window code, directly or through another file, so it can't be tested without a window."
+fix = "return a value or send a signal, and let the window code use it."
+from = "An app built with AI: tests that need windows"
+
+[no-dead-code]
+trial = true
+never_blocks = true
+why = "Nothing seems to use this."
+fix = "delete it. If something does use it, leave it: this rule is often wrong."
+from = "An app built with AI: leftovers in giant files"
+
+[style-file-only]
+trial = true
+why = "A color, font or spacing number is written here, so the app's settings can't change it."
+fix = "take it from the style file."
+from = "https://m3.material.io/foundations/design-tokens/overview"
+
+[features-stay-apart]
+trial = true
+why = "This feature reaches into another feature or into the app around it."
+fix = "move the shared part to components, hooks or lib."
+from = "https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md"
+
+[screens-without-server]
+trial = true
+why = "Screen code uses server code, so server code and its secrets can end up in the browser."
+fix = "call it over the network, or import only its types."
+from = "https://react.dev/reference/rsc/server-components"
+
+[no-use-effect]
+trial = true
+why = "useEffect in feature code is where most React bugs start."
+fix = "work it out while rendering, do it in the event handler, or use a shared hook from src/hooks."
+from = "https://react.dev/learn/you-might-not-need-an-effect"
+
+[screens-listed]
+trial = true
+why = "This screen isn't in the list of screens, so the UI checks never open it."
+fix = """list it in a file for that screen in tests/screens/.
+Mac app: settings.py with SCREENS = {"empty": SettingsWindow}.
+Web app: settings.json with ["/settings"], and once start.json with {"start": "npx vite --port {port}"}."""
+from = "The UI rules can only check screens they know"
+
+[ui-contrast]
+trial = true
+why = "These words or this icon are hard to see against what is behind them."
+fix = "take a darker or lighter color from the style file."
+from = "https://www.w3.org/TR/WCAG22/#contrast-minimum"
+
+[ui-click-size]
+trial = true
+why = "This is too small to click easily."
+fix = "make it bigger, or give it more room inside."
+from = "https://developer.apple.com/design/human-interface-guidelines/buttons and https://www.w3.org/TR/WCAG22/#target-size-minimum"
+
+[ui-names]
+trial = true
+why = "This has no name, so nobody can tell what it does without trying it."
+fix = "give it a tooltip or an accessible name."
+from = "https://www.w3.org/TR/WCAG22/#name-role-value"
+
+[ui-one-main-button]
+trial = true
+why = "One button on a screen stands out, and it never destroys anything."
+fix = "leave the most likely safe choice as the main button, and make the others normal."
+from = "https://developer.apple.com/design/human-interface-guidelines/buttons"
+
+[ui-text-size]
+trial = true
+why = "These words are too small or too thin to read easily."
+fix = "use a text size from the style file."
+from = "https://developer.apple.com/design/human-interface-guidelines/typography"
+
+[ui-cut-off]
+trial = true
+why = "Something doesn't fit at one of the window's sizes."
+fix = "let the layout give it room, let the words wrap, or give the window a larger smallest size."
+from = "https://www.w3.org/TR/WCAG22/#reflow"
+
+[ui-parents]
+trial = true
+why = "With the largest text, on a TV and from the couch, people can't read or use this."
+fix = """let the space grow together with the words. Mac app: style.room(layout). Web app: spacing in rem.
+Make words wrap, or put less on the screen. Every text size comes from the style file."""
+from = "Parents of the first person who used it, and https://developer.apple.com/design/human-interface-guidelines/typography"
+
+[ui-easy-to-read]
+trial = true
+never_blocks = true
+why = "This is harder to read than it could be."
+fix = "use up to three text sizes on a screen, and keep lines under 90 characters."
+from = "https://practicaltypography.com/line-length.html"

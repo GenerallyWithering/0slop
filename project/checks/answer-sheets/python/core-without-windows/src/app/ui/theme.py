@@ -1,0 +1,2 @@
+ACCENT = "blue"
+SOUND = "Ping"

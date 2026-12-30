@@ -1,0 +1,19 @@
+Loaded suite test/unit_test
+Started
+F
+===============================================================================
+Failure: test_add(TestSum)
+test/unit_test.rb:3:in `test_add'
+     1: require "test/unit"
+     2: class TestSum < Test::Unit::TestCase
+  => 3:   def test_add; assert_equal 3, 1+1; end
+     4: end
+<3> expected but was
+<2>
+===============================================================================
+Finished in 0.004805692 seconds.
+-------------------------------------------------------------------------------
+1 tests, 1 assertions, 1 failures, 0 errors, 0 pendings, 0 omissions, 0 notifications
+0% passed
+-------------------------------------------------------------------------------
+208.09 tests/s, 208.09 assertions/s

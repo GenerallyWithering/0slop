@@ -1,0 +1,38 @@
+PHPUnit 12.5.33 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.6
+
+FFRS                                                                4 / 4 (100%)
+
+Time: 00:00.003, Memory: 14.00 MB
+
+There were 2 failures:
+
+1) MoreTest::testN@one with data (1)
+Failed asserting that 1 is identical to 3.
+
+/tmp/lang/php/tests/MoreTest.php:3
+
+2) MoreTest::testN#0 with data (2)
+Failed asserting that 2 is identical to 3.
+
+/tmp/lang/php/tests/MoreTest.php:3
+
+--
+
+There was 1 risky test:
+
+1) MoreTest::testRisky
+This test did not perform any assertions
+
+/tmp/lang/php/tests/MoreTest.php:3
+
+--
+
+There was 1 skipped test:
+
+1) MoreTest::testSkip
+later
+
+FAILURES!
+Tests: 4, Assertions: 2, Failures: 2, Skipped: 1, Risky: 1.

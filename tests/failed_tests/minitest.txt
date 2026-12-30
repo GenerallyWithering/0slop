@@ -1,0 +1,14 @@
+Run options: --seed 43228
+
+# Running:
+
+F.
+
+Finished in 0.001010s, 1980.1098 runs/s, 1980.1098 assertions/s.
+
+  1) Failure:
+TestSum#test_add [test/sum_test.rb:3]:
+Expected: 3
+  Actual: 2
+
+2 runs, 2 assertions, 1 failures, 0 errors, 0 skips

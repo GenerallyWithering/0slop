@@ -1,0 +1,19 @@
+FAIL jest/sum.test.js
+  ● sum › adds one
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 2
+
+    > 1 | describe('sum', () => { test('adds one', () => { expect(1+1).toBe(3); }); test('is fine', () => { expect(1).toBe(1); }); });
+        |                                                              ^
+      2 |
+
+      at Object.toBe (jest/sum.test.js:1:62)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 passed, 2 total
+Snapshots:   0 total
+Time:        0.238 s
+Ran all test suites matching jest/.
