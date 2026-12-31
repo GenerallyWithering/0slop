@@ -260,7 +260,7 @@ def real(request, tmp_path, monkeypatch) -> tuple[Path, str]:
         subprocess.run(["git", *command], cwd=folder, check=True)
     monkeypatch.setattr(add, "install", lambda folder: (folder / ".0slop/.venv").symlink_to(sys.prefix))
     found = commands.together(commands.places(folder, sorted(files)))
-    add.add(folder, {"branch": "main", "release": "", "send": False, "guarded": [], "private": [], "start_env": {}, **found})
+    add.add(folder, {"branch": "main", "release": "", "release_with": "", "send": False, "guarded": [], "private": [], "start_env": {}, **found})
     return folder, old
 
 

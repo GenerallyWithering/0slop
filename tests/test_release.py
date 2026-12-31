@@ -1,0 +1,90 @@
+"""A project that releases in its own way: its own lock on main, and a commit of its own there."""
+
+import os
+import subprocess
+
+import pytest
+from test_existing import added, git, hook, old, proven, run, write  # noqa: F401
+
+RELEASE = ("python3", ".0slop/checks/merge.py", "--release")
+LOCK = '''#!/bin/sh
+while read -r _ commit ref _; do
+  [ "$ref" != refs/heads/main ] || [ "$TRIPS_RELEASE_OK" = "$commit" ] || { echo "main is locked"; exit 1; }
+done
+'''
+OWN_WAY = '''commit=$(git commit-tree "$RELEASE_COMMIT^{tree}" -p origin/main -m "Release") || exit 1
+TRIPS_RELEASE_OK=$commit git push -q origin "$commit:refs/heads/main" && echo "Version 2 is out"
+'''
+
+
+@pytest.fixture
+def locked(proven, tmp_path):  # noqa: F811
+    """On GitHub, with a lock before every push, and an earlier release that is a commit of its own."""
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "github.git")], check=True)
+    git(proven, "remote", "add", "origin", str(tmp_path / "github.git"))
+    first = git(proven, "commit-tree", "main^{tree}", "-p", "main", "-m", "Release 1")
+    git(proven, "push", "-q", "origin", f"{first}:refs/heads/main")
+    lock = proven / git(proven, "rev-parse", "--git-path", "hooks/pre-push")
+    lock.parent.mkdir(exist_ok=True)
+    lock.write_text(LOCK)
+    lock.chmod(0o755)
+    write(proven, {"app/new.py": "X = 1\n"})
+    git(proven, "add", "-A")
+    git(proven, "commit", "-qm", "Something new")
+    return proven
+
+
+def on_main(folder) -> str:
+    return git(folder, "ls-remote", "origin", "refs/heads/main").split()[0]
+
+
+def their_way(folder, script: str) -> None:
+    settings = folder / ".0slop/project.json"
+    settings.write_text(settings.read_text().replace('"release_with": ""', '"release_with": "sh .0slop/release.sh"'))
+    write(folder, {".0slop/release.sh": script})
+
+
+def test_without_its_own_way_nothing_moves_and_it_says_what_is_missing(locked) -> None:
+    before = on_main(locked)
+    hook(locked, "on_prompt", prompt="release it")
+    assert "release_with" in run(locked, *RELEASE).stdout
+    assert on_main(locked) == before
+
+
+def test_its_own_way_goes_through_its_own_lock(locked) -> None:
+    their_way(locked, OWN_WAY)
+    assert "Only when" in run(locked, *RELEASE).stdout
+    hook(locked, "on_prompt", prompt="release it")
+    said = run(locked, *RELEASE).stdout
+    assert "Version 2 is out" in said and said.startswith("Released to main"), said
+    assert git(locked, "rev-parse", "origin/main^{tree}") == git(locked, "rev-parse", "daily^{tree}")
+    hook(locked, "on_prompt", prompt="release it")
+    assert "released already" in run(locked, *RELEASE).stdout
+
+
+@pytest.mark.parametrize("script", ["echo It is out\n", OWN_WAY.replace("TRIPS_RELEASE_OK=$commit ", "")])
+def test_a_release_that_did_not_reach_people_is_not_done(locked, script) -> None:
+    their_way(locked, script)
+    before = on_main(locked)
+    hook(locked, "on_prompt", prompt="release it")
+    said = run(locked, *RELEASE)
+    assert said.returncode == 1 and "still what it was" in said.stdout
+    assert on_main(locked) == before
+
+
+def test_looking_sees_the_lock_and_the_other_chat(locked, tmp_path, monkeypatch) -> None:
+    import add
+
+    git(locked, "fetch", "-q", "origin")
+    git(locked, "remote", "set-head", "origin", "main")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    chats = tmp_path / "claude/projects" / "".join(one if one.isascii() and one.isalnum() else "-" for one in str(locked))
+    chats.mkdir(parents=True)
+    (chats / "one.jsonl").write_text("{}")
+    seen = add.look(locked)
+    assert "pre-push runs before every push" in seen and "origin/main has commits that this branch doesn't have" in seen
+    assert "Other chats here: None" in seen
+    (chats / "two.jsonl").write_text("{}")
+    (chats / "old.jsonl").write_text("{}")
+    os.utime(chats / "old.jsonl", (1, 1))
+    assert "2 chats worked here" in add.look(locked)

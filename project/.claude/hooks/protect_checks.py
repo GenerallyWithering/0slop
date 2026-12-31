@@ -32,7 +32,8 @@ ITS_BRANCHES = "|".join(re.escape(name) for name in (BASE, RELEASE) if name)
 OPENS_A_PICTURE = re.compile(r"(^|[;&|]\s*)(open|start|xdg-open)\s[^;&|]*\.(png|jpe?g|html?|pdf)\b")
 PYTHON_FILE = re.compile(r"\bpython[\d.]*\s+([^\s-]\S*\.py)\b")
 PYTHON_MODULE = re.compile(r"\bpython[\d.]*\s+-m\s+(\w+)")
-ON_MAIN = re.compile(r"\bgit\b[^|;&]*\s(commit|merge|rebase|cherry-pick|push)\b")
+CHANGES = ("commit", "merge", "rebase", "cherry-pick", "push")
+ON_MAIN = re.compile(rf"\bgit\b[^|;&]*\s({'|'.join(CHANGES)})\b")
 TO_MAIN = re.compile(
     rf"\bgit\b[^|;&]*\s(push\b[^|;&]*[\s:]({ITS_BRANCHES})\b|update-ref\b|branch\s+(-f|--force|-M|-D\s+({ITS_BRANCHES}))\b)"
     r"|\bgh\b[^|;&]*(\bpr\s+merge\b|/merge\b)"
@@ -126,6 +127,24 @@ def opens_private(command: str, cwd: Path) -> str:
     return ""
 
 
+def changed_places(command: str, cwd: Path) -> list[Path]:
+    """The folders where this command commits, merges or pushes: where it runs, or where `cd` or `git -C` goes first."""
+    places = []
+    for words in one_by_one(command):
+        if words[:1] == ["cd"] and len(words) == 2 and (cwd / words[1]).is_dir():
+            cwd = cwd / words[1]
+        if not ON_MAIN.search(" ".join(words)):
+            continue
+        place, after = cwd, words[words.index("git") + 1:] if "git" in words else []
+        while after[:1] and after[0].startswith("-"):
+            if after[0] == "-C" and (place / after[1]).is_dir():
+                place = place / after[1]
+            after = after[2 if after[0] in ("-C", "-c") else 1:]
+        if not after or after[0] in CHANGES:
+            places.append(place)
+    return places
+
+
 def shows_a_window(command: str, cwd: Path) -> bool:
     """Starting the app, or a script with a window in it, without hiding it."""
     if "QT_QPA_PLATFORM=offscreen" in command or ONLY_READS.fullmatch(command) or re.match(r"\s*git\s", command):
@@ -157,8 +176,7 @@ def why_not_run(command: str, cwd: Path, is_helper: bool) -> str:
         return "That can open a window on the person's screen. Drive the app with a test: python3 checks/go.py --test tests/<file>"
     if TO_MAIN.search(command):
         return f"{BASE} only changes through checks/merge.py."
-    copy = kit.copy_of(cwd)
-    if copy and ON_MAIN.search(command) and kit.git("branch", "--show-current", where=copy) == BASE:
+    if any(kit.git("branch", "--show-current", where=copy) == BASE for copy in map(kit.copy_of, changed_places(command, cwd)) if copy):
         return f"You are on {BASE}. Make a branch first, as a separate command: git switch -c job/<name>"
     return ""
 

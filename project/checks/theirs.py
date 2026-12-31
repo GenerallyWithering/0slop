@@ -21,6 +21,7 @@ from pathlib import Path
 
 import computer
 import running
+from about import CODE, files_of, tests_about
 from place import ADDED, BASE, HOME, RELEASE, SENDS, SETTINGS, git, is_test, main_copy
 from printed import IN, counted, never_ran, said, says_total, skipped, why_skipped
 from printed import failures as failures
@@ -36,7 +37,7 @@ LONG = 600
 ALL_RAN = ".git/0slop/all-ran"
 SIGN_OF_LIFE = 60
 MOST_FILES, MOST_SAID, MOST_SHOWN = 20, 5000, 30
-FAIL_NOW = "These fail now, and didn't before:"
+FAIL_NOW, ALONE = "These fail now, and didn't before:", "These failed when they ran with the others, and passed when they ran again alone:"
 # Goes up when counted() gives a test another name than before.
 NAMES = 3
 # A check of the project may take this long. How long it took before isn't kept.
@@ -44,10 +45,6 @@ LONGEST_CHECK = 60 * 60
 HAS_NO_TESTS = "This project has no tests that can run. Nothing shows if a change works, or if it broke something else."
 ONLY_NEAR = "Only the tests about this change ran"
 NO_START = "0Slop doesn't start this by itself. If it is an app, nobody saw it run, so the person has to open it and try the change."
-CODE = (".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".vue", ".svelte", ".go", ".rs", ".rb", ".php", ".java", ".kt", ".cs", ".swift", ".c", ".cc", ".cpp", ".dart", ".ex", ".exs", ".cxx", ".lua")
-# In these a test can use a file without naming it: the class is enough, or the folder.
-BY_CLASS, BY_FOLDER = (".java", ".kt", ".cs", ".swift", ".php"), (".go",)
-TESTS_INSIDE = re.compile(r"^\s*#\[(?:cfg\(test\)|(?:\w+::)*test\b)", re.MULTILINE)   # Rust keeps tests in the file itself
 
 
 def known() -> dict:
@@ -111,22 +108,6 @@ def changed_lines(copy: Path, name: str) -> set[int] | None:
     for found in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", git("diff", "--unified=0", start, "--", name, where=copy), re.MULTILINE):
         lines.update(range(int(found[1]), int(found[1]) + int(found[2] or 1)))
     return lines
-
-
-def tests_about(copy: Path, name: str) -> list[str]:
-    """The tests that take in this file, or name it."""
-    path = Path(name)
-    stem = path.parent.name if path.stem in ("index", "__init__", "mod", "main") else path.stem
-    named = rf"\b{re.escape(stem)}\b"
-    takes_in = rf"^.*(import|require|from|include|use|open|read|load).*{named}"
-    # A test can also start a script by its name. One plain word in quotes can mean anything, so it needs its ending or an _ in it.
-    by_name = rf"[\"'/]{re.escape(stem)}({re.escape(path.suffix)}{'|' if re.search('[_-]', stem) else ''})[\"']"
-    word = re.compile(named if path.suffix in BY_CLASS else rf"{takes_in}|{by_name}", re.MULTILINE)
-    same_name = re.compile(rf"(^|[_.-])(Test)?{re.escape(stem)}(Tests?|TestCase|Spec|IT)?([_.-]|$)")
-    tests = [one for one in git("ls-files", "--cached", "--others", "--exclude-standard", where=copy).splitlines() if is_test(one) and one.endswith(CODE) and (copy / one).is_file()]
-    beside = [one for one in tests if path.suffix in BY_FOLDER and Path(one).parent == path.parent]
-    inside = [name] if path.suffix == ".rs" and TESTS_INSIDE.search((copy / name).read_text(errors="replace")) else []
-    return inside + [one for one in tests if one in beside or same_name.search(Path(one).name) or word.search((copy / one).read_text(errors="replace"))]
 
 
 def nearby(copy: Path) -> list[str]:
@@ -199,6 +180,16 @@ def why_alone(copy: Path) -> str:
     return running.why_alone(copy, every_command(), [name for name in git("ls-files", where=copy).splitlines() if is_test(name) and name.endswith(CODE)])
 
 
+def passes_alone(copy: Path, failed: list[str]) -> str:
+    """Runs what failed once more, on its own. A busy computer makes a test too slow, and that isn't a mistake in the work."""
+    names = {name.partition(" (fails ")[0] for name in failed}
+    files = files_of(copy, names) if TESTS.get("some") else []
+    again = run_tests(for_these(copy, files), copy, known().get("seconds")) if files else None
+    if not again or again.silent or names & set(again.failed):
+        return ""
+    return f"{ALONE} {', '.join(failed)}. That often means a busy computer, or tests that get in each other's way."
+
+
 def test(main: Path, copy: Path, wanted: list[str]) -> tuple[bool, str]:
     """Only these tests, or all of them. What failed before 0Slop came doesn't count."""
     if not every_command():
@@ -212,11 +203,14 @@ def test(main: Path, copy: Path, wanted: list[str]) -> tuple[bool, str]:
         if taken:
             return False, taken
         done = run_tests(commands, copy, known().get("seconds"))
+        chance = "" if done.silent else passes_alone(copy, new_failures(done.failed))
     if done.silent:
         return False, done.silent
     if not done.failed:
         return True, done.said[-1500:]
     new = new_failures(done.failed)
+    if chance:
+        return True, f"{done.said[-1500:]}\n{chance}"
     if not new:
         return True, f"{done.said[-1500:]}\nOnly tests fail that already failed before 0Slop came: {', '.join(sorted(done.failed))}"
     shown = "\n".join(new[:MOST_SHOWN])
@@ -372,6 +366,8 @@ def prove(main: Path) -> str:
                     began = time.monotonic()
                     with busy(f"All tests of the project, one time. {f'Last time that took {minutes(last)}' if last else 'Nobody knows yet how long that takes. In a large project it can be an hour'}."):
                         done = run_tests(every_command(), copy, None)
+                    if done.failed and not done.silent and passes_alone(copy, sorted(done.failed)):
+                        done.failed.clear()
                     noted["seconds"] = round(time.monotonic() - began)
                     noted.update(tests=sorted(done.failed), times=done.failed, totals=done.totals)
                     if done.silent:
@@ -385,6 +381,9 @@ def prove(main: Path) -> str:
             computer.drop_links(copy)
             subprocess.run(["git", "worktree", "remove", "--force", str(copy)], cwd=main, capture_output=True)
             shutil.rmtree(copy, ignore_errors=True)
+    # Only the names go in known.json. Why they failed is worth reading too.
+    (main / ".git/0slop").mkdir(exist_ok=True)
+    (main / ".git/0slop/failed-before.txt").write_text(done.said if done.failed else "")
     KNOWN.write_text(json.dumps(noted, indent=2, ensure_ascii=False))
     failing = "\n".join(f"- {name}{f' ({times} times)' if times > 1 else ''}" for name, times in sorted(done.failed.items())) or "None."
     noisy = "\n".join(f"- {command}" for command in noted["checks"]) or "None."

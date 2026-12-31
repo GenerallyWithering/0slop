@@ -240,23 +240,11 @@ def finish(main: Path) -> str:
         with merge.throwaway(main) as copy:
             git("worktree", "add", "--quiet", "--detach", str(copy), BASE, where=main)
             good, report = judge(copy, [], every=True)
-            alone = [] if good else files_that_failed(copy, report)
-            if alone:
-                good, report = theirs.test(main, copy, alone)
         if not good:
             raise Wrong(f"All tests together show something that fails. Did one of these fixes break it? Then fix that now, as a bug. Otherwise it goes on the Next list, and the person gets the report first:\n{report}")
         theirs.note_all_ran(main, report)
-        if alone:
-            again = f"These failed when all tests ran, and passed when they ran again alone: {', '.join(alone)}. That often means a busy computer, or tests that get in each other's way."
+        again = next((line for line in report.splitlines() if line.startswith(theirs.ALONE)), "")
     return "\n\n".join(filter(None, [standing(main), again, used(main, kept)]))
-
-
-def files_that_failed(copy: Path, report: str) -> list[str]:
-    """To run once more, without an agent. When a lot fails, it isn't chance."""
-    new = report.partition(theirs.FAIL_NOW)[2].partition("\nAll tests ran now.")[0].splitlines()[1:]
-    words = {word for line in new for word in re.split(r"::|[\s,]+", line)}
-    files = sorted(word for word in words if is_test(word) and (copy / word).is_file())
-    return files if len(new) < theirs.MOST_SHOWN and all(any(file in line for file in files) for line in new) else []
 
 
 def used(main: Path, kept: dict) -> str:

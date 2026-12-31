@@ -232,7 +232,7 @@ def test_at_the_end_all_tests_run_when_the_merges_only_ran_some(sloppy, tmp_path
     git(sloppy, "add", "-A")
     git(sloppy, "commit", "-qm", "A test that fails once")
     good = in_old(sloppy, "--finish")
-    assert "passed when they ran again alone: tests/test_once.py" in good.stdout
+    assert "passed when they ran again alone: tests/test_once.py::test_once" in good.stdout
     assert good.returncode == 0 and "1 of 1 are fixed" in good.stdout, good.stdout + good.stderr
 
 

@@ -33,7 +33,7 @@ Then send agents that only read, `Explore`, all at the same time and in the back
 
 Give each agent: what the app is for, what `--look` said about its part, the folders that nobody may open (`private` in `project.json`), and this: "Only read. Don't change, install or start anything, and open no saved data, keys or chats. Report only what you followed through the code yourself. For each problem: what the person notices, the steps that make it happen, the place as `file:line`, and how sure you are. No taste, no wishes for new features, nothing that is only ugly. Nothing found is a fine answer."
 
-Does the app start without a window or in a browser, and do you have an agent called `wander`? Send one too, with the working branch and one sentence about what the app is for. It works in a copy. Tell it to make one trip of about thirty steps instead of three. Only a big app needs that, not a library. The list never waits for it: when everything else is proven and it is still busy, stop it, remove its copy and its branches, and tell the person that nobody clicked through the whole app.
+Does the app start without a window or in a browser? Send `wander` too, with the working branch and one sentence about what the app is for. Was 0Slop only added in this chat? Then that agent isn't loaded yet: send a `general-purpose` one with its own worktree, and tell it to follow the project's `.claude/agents/wander.md`. It works in a copy. Tell it to make one trip of about thirty steps instead of three. Only a big app needs that, not a library. The list never waits for it: when everything else is proven and it is still busy, stop it, remove its copy and its branches, and tell the person that nobody clicked through the whole app.
 
 ## 3. Prove it
 

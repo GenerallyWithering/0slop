@@ -13,7 +13,7 @@ They want it out again? Run `python3 "${CLAUDE_SKILL_DIR}/add.py" --remove "<the
 
 First run `python3 "${CLAUDE_SKILL_DIR}/../project/checks/person.py"`. It says what they are called and which Claude plan they have, or what to ask. The scripts it names in `checks/` are in `${CLAUDE_SKILL_DIR}/../project/checks/`.
 
-Run `python3 "${CLAUDE_SKILL_DIR}/add.py" --look "<the project folder>"`. If something isn't saved in git yet, ask the person what to do with it before anything else. Something in the way of 0Slop? Tell them, and stop.
+Run `python3 "${CLAUDE_SKILL_DIR}/add.py" --look "<the project folder>"`. If something isn't saved in git yet, ask the person what to do with it before anything else. Something in the way of 0Slop? Tell them, and stop. Is another chat at work here? Its half-finished work would get stuck on 0Slop's rules, so let the person finish or stop that one first.
 
 Then read, in this order:
 
@@ -42,6 +42,7 @@ Write the answers to a JSON file in a temporary folder, not in the project. All 
 {
   "branch": "the branch that finished work goes on. The project has to be on it now",
   "release": "the branch that people download, if that is another one",
+  "release_with": "",
   "send": false,
   "guarded": ["AGENTS.md", "tools/check_numbers.py", ".githooks/"],
   "private": ["docs/chats/"],
@@ -56,6 +57,7 @@ Write the answers to a JSON file in a temporary folder, not in the project. All 
 }
 ```
 
+- `release_with` stays empty when a plain push to the release branch is enough. Does the project have its own way, like a lock in a git hook, a commit of its own, or a version number? Then it is the project's own command for that. Are it only steps in its rules? Write them in `.0slop/release.sh`, exactly as the rules say, after 0Slop is added, and put `sh .0slop/release.sh` here. It gets the tested commit in `RELEASE_COMMIT`, and it may never skip one of the project's locks. Read it again with the person's rules next to it: nobody can try it out without releasing.
 - `send` is only true when the person wants every finished job on GitHub right away, and the project's rules allow it.
 - `guarded` has its rule files, its git hooks like `.githooks/`, and what its rules say nobody may change.
 - `private` has folders and files of the project that no agent may read, like saved chats, a diary or keys. A folder ends with `/`. Start with what `--look` calls private, and add what the project's own rules say.

@@ -9,10 +9,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -26,7 +28,7 @@ import computer  # noqa: E402
 PARTS = Path(__file__).resolve().parent / "parts"
 MARK = "# 0Slop. Taken out again with: add.py --remove"
 SLOP = ".0slop"
-THEIR_OWN = ("docs", "project.json", "known.json", "page.json", "checks/exceptions.toml", "checks/blocking.toml")
+THEIR_OWN = ("docs", "release.sh", "project.json", "known.json", "page.json", "checks/exceptions.toml", "checks/blocking.toml")
 NOTES = ("plan.md", "next.md", "choices.md", "feature-map.md", "ui-rules.md", "good-code.md")
 SKILLS = ("work", "no-ai-design-slop", "audit-ai-design-slop")
 AGENTS = ("dev", "front-end", "qa", "wander")
@@ -37,7 +39,7 @@ RELEASES = re.compile(r"main|master|prod|production|stable|live|releases?([/-].*
 # Folders and files with these names are only named, never opened.
 PRIVATE_FOLDER = re.compile(r"private|secrets?|credentials?|passwords?|therapy|journals?|diary|diaries|medical", re.IGNORECASE)
 PRIVATE_FILE = re.compile(r"\.env(rc)?(?!.*(example|sample|template|dist)$)(\..+)?|(secrets?|credentials?|passwords?)\.(json|ya?ml|toml|ini|txt|env)|.+\.(pem|key|p12)|id_(rsa|ed25519)", re.IGNORECASE)
-WANTED = {"branch": str, "release": str, "send": bool, "guarded": list, "private": list, "link": list, "install": str, "packages": list, "env": dict, "start_env": dict, "start": str, "checks": list, "tests": dict}
+WANTED = {"branch": str, "release": str, "release_with": str, "send": bool, "guarded": list, "private": list, "link": list, "install": str, "packages": list, "env": dict, "start_env": dict, "start": str, "checks": list, "tests": dict}
 
 # In a project of their own, 0Slop's files have other places than in a new app.
 MOVED = [
@@ -89,6 +91,8 @@ def look(folder: Path) -> str:
         "Not saved in git": says(folder, "status", "--short") or "Nothing",
         "Other branches": ", ".join(says(folder, "for-each-ref", "--sort=-committerdate", "--count=12", "--format=%(refname:short)", "refs/heads").splitlines()),
         "On GitHub": f"{'yes' if says(folder, 'remote') else 'no'}. {f'People get {default} when they download it' if default and says(folder, 'remote') else maybe_released(folder)}",
+        "Another way to release": own_release(folder) or "Nothing seen",
+        "Other chats here": other_chats(folder) or "None in the last half hour",
         "Kinds of files": ", ".join(f"{name} {count}" for name, count in kinds.most_common(12)),
         "Folders": ", ".join(f"{name} {count}" for name, count in tops.most_common(20)),
         "Rules that are there": ", ".join(name for name in RULE_FILES if (folder / name).exists()) or "None",
@@ -131,6 +135,25 @@ def hooks(folder: Path) -> str:
     used = says(folder, "config", "core.hooksPath")
     there = [f"{name}/" for name in (".githooks", ".husky") if (folder / name).is_dir() and not used.startswith(name)]
     return (used or "the normal ones") + (f". {' and '.join(there)} is there too, but git doesn't use it on this computer. Read what it checks" if there else "")
+
+
+def own_release(folder: Path) -> str:
+    """What would refuse a plain push to the branch that people download."""
+    used = Path(says(folder, "config", "core.hooksPath") or ".git/hooks")
+    lock = next((place for place in (folder / used / "pre-push", folder / ".husky/pre-push") if place.is_file()), None)
+    told = [f"{lock.relative_to(folder) if lock.is_relative_to(folder) else lock} runs before every push. Read what it lets through"] if lock else []
+    default = says(folder, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    if default and default != f"origin/{says(folder, 'branch', '--show-current')}" and says(folder, "rev-list", "--count", f"HEAD..{default}") not in ("", "0"):
+        told.append(f"{default} has commits that this branch doesn't have. Find out how they are made")
+    return ". ".join(told)
+
+
+def other_chats(folder: Path) -> str:
+    """The hooks count in every open chat, also one that is in the middle of something."""
+    name = re.sub(r"[^A-Za-z0-9]", "-", str(folder))
+    chats = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude")) / "projects" / name
+    busy = [one for one in chats.glob("*.jsonl") if time.time() - one.stat().st_mtime < 30 * 60]
+    return f"{len(busy)} chats worked here in the last half hour, this one too. Ask the person if the others are done, before you add anything" if len(busy) > 1 else ""
 
 
 def biggest(folder: Path, files: list[str]) -> list[str]:

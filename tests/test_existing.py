@@ -23,7 +23,7 @@ OLD = {
 }
 PYTEST = f'"{sys.executable}" -m pytest -q -p no:cacheprovider'
 ANSWERS = {
-    "branch": "daily", "release": "main", "send": False, "guarded": ["AGENTS.md", "tools/frozen.py"], "private": ["docs/chats/"], "link": [], "install": "", "packages": [],
+    "branch": "daily", "release": "main", "release_with": "", "send": False, "guarded": ["AGENTS.md", "tools/frozen.py"], "private": ["docs/chats/"], "link": [], "install": "", "packages": [],
     "env": {"TRIPS_HOME": "{home}/trips"}, "start_env": {"FAKE": "made up"}, "start": "echo $FAKE saved in $TRIPS_HOME", "checks": [],
     "tests": {"where": ["tests/"], "all": PYTEST, "some": PYTEST + " {files}"},
 }
