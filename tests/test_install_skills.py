@@ -14,7 +14,7 @@ from conftest import KIT
 
 import computer
 
-COMMANDS = ("0slop", "new-project", "existing-project", "update-project", "pstack")
+COMMANDS = ("0slop", "new-project", "existing-project", "update-project", "find-slop", "fix-slop", "pstack")
 
 
 def git(where: Path, *command: str) -> str:

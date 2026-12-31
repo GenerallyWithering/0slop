@@ -20,6 +20,15 @@ The rules only load in a new chat, so don't skip step 4.
 
 Open that folder in a new chat and type `/existing-project`. It reads how your project is built, and none of your files change. Say "take 0Slop out" to remove all of it.
 
+## Find out what is wrong, and fix it
+
+Two commands, for any project, also one that was never made with 0Slop:
+
+- **`/find-slop`** only looks. It goes through everything and gives you one numbered list, worst first, with a guess of how much of a week fixing it takes. Nothing in your app changes.
+- **`/fix-slop`** fixes that list. Typing it is your "go". Every fix gets a test and its own undo, and at the end you hear what is fixed and what isn't.
+
+`/fix-slop 1 3` only does numbers 1 and 3. Things that are ugly but work stay as they are, unless you name their number. Did it stop halfway, for example because your week is almost used up? Type `/fix-slop` again later, and it goes on.
+
 ## Talk about a plan
 
 The plan is a page called `new-plan.md`. Open the Diff view to read it. Hover over a line and click the **+** to comment on it, then press ⌘ and Return (Ctrl and Enter on Windows) to send all your comments. You can also just say it in the chat.

@@ -18,7 +18,7 @@ SOURCE = Path(__file__).resolve().parent
 HOME = Path.home() / "0slop"
 OLD_HOME = Path.home() / "g-kit"   # What it was called first.
 SKILLS = Path.home() / ".claude/skills"
-FOLDERS = ("0slop", "new-project", "existing-project", "update-project", "project/.claude/skills/pstack")
+FOLDERS = ("0slop", "new-project", "existing-project", "update-project", "find-slop", "fix-slop", "project/.claude/skills/pstack")
 PSTACK = "project/.claude/pstack"
 MARK = ".0slop-version"   # In a copied command. Without it, a folder is someone else's.
 LINKS = os.name != "nt"   # On Windows a link needs special rights, and going up from one ends in the wrong folder.

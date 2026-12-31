@@ -317,6 +317,12 @@ def install(main: Path, before: str) -> str:
     return made or "It is installed. If the app is open, quit it and open it again."
 
 
+def names_of(main: Path, branch: str, version: str) -> list[str]:
+    """This branch, and the ones of the builders that are in it. slop.py sees from them which problems are fixed."""
+    built = git("for-each-ref", f"--merged={version}", f"--no-merged={BASE}", "--format=%(refname:short)", "refs/heads", where=main).splitlines()
+    return [branch, *(name for name in built if name != branch)]
+
+
 def merge(branch: str, title: str) -> str:
     return one_at_a_time(lambda main: merge_now(main, branch, title))
 
@@ -330,7 +336,7 @@ def merge_now(main: Path, branch: str, title: str) -> str:
         allowed(main, work, branch, version, "\n".join(guarded_changes(work)))
         _, told, report = build(main, copy, [version])
         looks, gone_plans = new_looks(main, old, copy), bug_changes(planned, small_bugs(copy))
-        commit = put_on_main(main, copy, f"{title}\n\n{JOB}{branch}", start)
+        commit = put_on_main(main, copy, f"{title}\n\n{JOB}{' '.join(names_of(main, branch, version))}", start)
         theirs.note_all_ran(main, report)
         qa.remember_part(main, work, version, commit)
     gone = clear_away(main, branch, version, before)

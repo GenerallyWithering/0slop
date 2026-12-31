@@ -35,8 +35,8 @@ LONG = 600
 # The files of the working branch when all tests last ran on them.
 ALL_RAN = ".git/0slop/all-ran"
 SIGN_OF_LIFE = 60
-MOST_FILES = 20
-MOST_SAID = 5000
+MOST_FILES, MOST_SAID, MOST_SHOWN = 20, 5000, 30
+FAIL_NOW = "These fail now, and didn't before:"
 # Goes up when counted() gives a test another name than before.
 NAMES = 3
 # A check of the project may take this long. How long it took before isn't kept.
@@ -219,8 +219,8 @@ def test(main: Path, copy: Path, wanted: list[str]) -> tuple[bool, str]:
     new = new_failures(done.failed)
     if not new:
         return True, f"{done.said[-1500:]}\nOnly tests fail that already failed before 0Slop came: {', '.join(sorted(done.failed))}"
-    shown = "\n".join(new[:30])
-    return False, "\n".join(filter(None, [done.said[-5000:], f"These fail now, and didn't before:\n{shown}", other_names()]))
+    shown = "\n".join(new[:MOST_SHOWN])
+    return False, "\n".join(filter(None, [done.said[-5000:], f"{FAIL_NOW}\n{shown}", other_names()]))
 
 
 def for_these(copy: Path, files: list[str]) -> list[str]:
