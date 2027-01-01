@@ -283,7 +283,7 @@ def judge(main: Path, copy: Path, every: bool) -> tuple[bool, str]:
     good, shown = test(main, copy, near) if near else (True, "No test is about this change.")
     later = "All of them run before it is merged."
     if takes_long():
-        later = f"All of them take {minutes(known()['seconds'])}, so they run when a feature is finished and before a release. To run them now: python3 checks/go.py --test"
+        later = f"All of them take {minutes(known()['seconds'])}, so they run when a feature is finished and before a release. Don't run all of them yourself: every other job can wait that long."
     return good, f"{shown}\n{ONLY_NEAR}, in {len(near)} files{' (never more for one job)' if len(near) >= MOST_FILES else ''}. {later}"
 
 
@@ -432,10 +432,8 @@ def not_tested(report: str) -> str:
 
 
 def why_not_proven() -> str:
-    if not ADDED or (KNOWN.exists() and not other_names()):
-        return ""
-    if KNOWN.exists():
-        return other_names()
+    if not ADDED or KNOWN.exists():
+        return other_names() if ADDED else ""
     return "Nobody ran this project's own tests yet, so nothing would show what broke. First run: python3 checks/theirs.py --prove"
 
 
@@ -484,6 +482,8 @@ def bring_notes(main: Path, copy: Path) -> None:
     """The merge writes in a copy of the notes first, so a merge that is refused changes nothing."""
     if ADDED:
         shutil.copytree(main / ".0slop/docs", copy / ".0slop/docs")
+        for one in {*(main / ".0slop").iterdir()} - {main / ".0slop/docs"}:   # Also the project's own way to test.
+            computer.link(copy / ".0slop" / one.name, one)
 
 
 def keep_notes(main: Path, copy: Path) -> None:

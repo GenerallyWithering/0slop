@@ -3,6 +3,8 @@
     python3 checks/go.py                    the checks, then the tests
     python3 checks/go.py FILE...            only the checks, on these files
     python3 checks/go.py --test TEST...     only these tests, like tests/test_save.py or tests/test_save.py::test_twice
+    python3 checks/go.py --test             all tests. Not in an agent's copy when they take long
+    python3 checks/go.py --finish           everything that is looked at when an agent is done, for a project with slow tests
     python3 checks/go.py --start            only in a project that was there before: starts its app, away from the real data
 """
 
@@ -15,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -27,7 +30,7 @@ NO_TESTS = 5
 PASSED = ".git/0slop/passed.json"
 MOST_PASSES = 40
 MOST_WORKERS = 3
-WRITTEN_BY_SCRIPTS = ("jobs/", "docs/plan.md", "docs/next.md", "docs/choices.md", "docs/feature-map.md")
+WRITTEN_BY_SCRIPTS = ("jobs/", "0slop-jobs/", "docs/plan.md", "docs/next.md", "docs/choices.md", "docs/feature-map.md")
 DRAFT = "docs/new-plan.md"
 PICTURES = "docs/looks/"
 # One merge at a time, from start to end. The notes in docs/ only wait for each other, so a go never waits for a merge.
@@ -176,22 +179,32 @@ def passes(main: Path) -> dict:
 def passed_before(main: Path, version: str, every: bool) -> str | None:
     """What was said about exactly this version, if it passed. A failure always runs again."""
     said = passes(main).get(version)
-    return said["report"] if said and (said["every"] or not every) else None
+    return said["report"] if said and said.get("good", True) and (said["every"] or not every) else None
 
 
-def remember_pass(main: Path, version: str, every: bool, report: str) -> None:
+def failed_since(main: Path, version: str, moment: float) -> str | None:
+    said = passes(main).get(version, {})
+    return None if said.get("good", True) or said["at"] < moment else said["report"]
+
+
+def remember(main: Path, version: str, every: bool, report: str, good: bool = True) -> None:
     (main / PASSED).parent.mkdir(exist_ok=True)
     with (main / PASSED).with_suffix(".lock").open("w") as held:
         computer.lock(held)
         known = passes(main)
         known.pop(version, None)
-        known[version] = {"every": every, "report": report}
+        known[version] = {"every": every, "report": report, "good": good, "at": time.time()}
         write_whole(main / PASSED, json.dumps(dict(list(known.items())[-MOST_PASSES:])))
 
 
-def judge(copy: Path, files: list[str], tests: bool = True, every: bool = False) -> tuple[bool, str]:
-    """Judges a copy with the rules of the main copy, so a branch can't loosen its own rules."""
-    main = main_copy(copy)
+def tests_come_first() -> bool:
+    """Claude Code stops an agent after ten silent minutes, also while the script at its end tests. So slow tests run before that."""
+    return ADDED and theirs.known().get("seconds", 0) > theirs.QUICK
+
+
+def judge(copy: Path, files: list[str], tests: bool = True, every: bool = False, since: float | None = None) -> tuple[bool, str]:
+    """Judges a copy with the rules of the main copy, so a branch can't loosen its own rules. A failure of these exact files since then counts too."""
+    main, began = main_copy(copy), time.time() if since is None else since
     python = computer.python(main)
     if not python.exists():
         return False, f"The tools are not installed. Run: python3 {main}/checks/install.py"
@@ -201,11 +214,23 @@ def judge(copy: Path, files: list[str], tests: bool = True, every: bool = False)
     if not ADDED:
         link_packages(main, copy)
     whole = fingerprint(main, copy) if tests and not files else ""
-    before = passed_before(main, whole, every) if whole else None
-    if before is not None:
-        return True, f"These exact files passed everything already, so nothing ran again.\n{before}"
+    if not whole:
+        return look(main, copy, files, tests, every)
+    # Who asks the same while it is tested waits, and gets the same answer.
+    with alone(main, f"{git('rev-parse', '--absolute-git-dir', where=copy)}/judging.lock"):
+        before, failed = passed_before(main, whole, every), failed_since(main, whole, began)
+        if before is not None:
+            return True, f"These exact files passed everything already, so nothing ran again.\n{before}"
+        if failed is not None:
+            return False, f"This is what the tests said about exactly these files a moment ago.\n{failed}"
+        good, said = look(main, copy, files, tests, every)
+        remember(main, whole, every or not ADDED, said, good)
+    return good, said
+
+
+def look(main: Path, copy: Path, files: list[str], tests: bool, every: bool) -> tuple[bool, str]:
     checks = subprocess.run(
-        [str(python), str(main / "checks/run.py"), "--root", str(copy), *files],
+        [str(computer.python(main)), str(main / "checks/run.py"), "--root", str(copy), *files],
         cwd=copy, capture_output=True, text=True,
     )
     if checks.returncode:
@@ -213,16 +238,28 @@ def judge(copy: Path, files: list[str], tests: bool = True, every: bool = False)
     if not tests:
         return True, checks.stdout
     good, report = theirs.judge(main, copy, every) if ADDED else test(copy, [])
-    said = f"{report}\n{checks.stdout}"
-    if good and whole:
-        remember_pass(main, whole, every or not ADDED, said)
-    return good, said
+    return good, f"{report}\n{checks.stdout}"
+
+
+def finish(copy: Path) -> tuple[bool, str]:
+    """Everything slow that at_finish.py wants to know. It finds the answer there."""
+    import shaky   # It uses this file.
+
+    began = time.time()
+    with alone(main_copy(copy), f"{git('rev-parse', '--absolute-git-dir', where=copy)}/finishing.lock"):
+        good, report = judge(copy, [], since=began)
+        problem = shaky.problem_in(copy, began) if good else ""
+    return good and not problem, problem or report
 
 
 if __name__ == "__main__":
     here = Path(git("rev-parse", "--show-toplevel"))
     if sys.argv[1:] == ["--start"] and ADDED:
         sys.exit(theirs.start(main_copy(here), here))
+    if sys.argv[1:] == ["--finish"]:
+        good, report = finish(here)
+        print(f"{report}\n{'That was everything. Now end.' if good else 'SOMETHING FAILS. See above.'}")
+        sys.exit(0 if good else 1)
     testing = sys.argv[1:2] == ["--test"]
     named = [name.partition("::")[0] for name in sys.argv[2:]] if testing else sys.argv[1:]
     start = here if testing else Path.cwd()
@@ -230,6 +267,11 @@ if __name__ == "__main__":
     missing = [name for name in named if not (start / name).is_file() and not (testing and ((start / name).is_dir() or not name.endswith(theirs.CODE)))]
     if missing:
         print(f"NOTHING WAS CHECKED. There is no file called {', '.join(missing)}.")
+        sys.exit(1)
+    if testing and not named and ADDED and theirs.takes_long() and here.resolve() != main_copy(here).resolve():
+        # One agent did this in the middle of the work, and every other job stood still for half an hour.
+        print("NOTHING WAS TESTED. All tests together take long here, and every other job would wait for them. The merge runs them when they are needed.\n"
+              "Tests about your work: python3 checks/go.py. Or name some: python3 checks/go.py --test <file>")
         sys.exit(1)
     if testing:
         good, report = test(here, sys.argv[2:])

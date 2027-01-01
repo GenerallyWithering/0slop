@@ -1,3 +1,8 @@
+import json
+
+from conftest import KIT
+from running import UNKNOWN
+
 BAD = "import time\n\n\ndef wait() -> None:\n    time.sleep(1)\n"
 GOOD = "def add(a: int, b: int) -> int:\n    return a + b\n"
 
@@ -108,3 +113,10 @@ def test_other_files_or_a_failure_are_tested_again(project) -> None:
     project.git("commit", "-qm", "More", where=copy)
     assert project.hook("at_finish", copy, agent_id="a1", agent_type="dev").returncode == 0
     assert count.read_text() == "xx" + "xxxx" + "xxxx"
+
+
+def test_the_check_at_the_end_is_not_cut_off_while_it_waits_for_other_tests() -> None:
+    """Claude Code stops a hook after ten minutes when nothing is set. Then a tester's result was lost without a word."""
+    hooks = json.loads((KIT / "project/.claude/settings.json").read_text())["hooks"]
+    for name in ("Stop", "SubagentStop"):
+        assert [hook["timeout"] >= UNKNOWN for group in hooks[name] for hook in group["hooks"]] == [True]

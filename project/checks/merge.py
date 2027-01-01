@@ -440,7 +440,7 @@ def release(main: Path) -> str:
     """Gives everyone what is finished. Only a branch that people download needs this."""
     if not RELEASE:
         raise Refused("This project has no other branch that people download, so there is nothing to release.")
-    if yes.read(main).get("kind") != "release":
+    if not yes.may_release(main):
         raise Refused('Only when the person says "release it".')
     tested, own = ready_main(main)[0], SETTINGS.get("release_with", "")
     there = releasing.on_github(main) or RELEASE
@@ -459,14 +459,14 @@ def release(main: Path) -> str:
         moved, said = releasing.their_way(main, own, tested, there)
         if not moved:
             raise Refused(f"{there} is still what it was, or the release stopped halfway. Look before you try again. The project's own release said:\n{said}")
-        yes.use_up(main)
+        yes.no_release(main)
         return f"Released to {RELEASE}, the project's own way:\n{said}"
     if not try_git("remote", "get-url", "origin", where=main).returncode:
         pushed = try_git("push", "--quiet", "origin", f"{tested}:refs/heads/{RELEASE}", where=main)
         if pushed.returncode:
             raise Refused(f"GitHub or this project's own rules said no:\n{pushed.stderr}")
     git("branch", "--force", RELEASE, tested, where=main)
-    yes.use_up(main)
+    yes.no_release(main)
     return f"Released to {RELEASE}:\n{news}"
 
 

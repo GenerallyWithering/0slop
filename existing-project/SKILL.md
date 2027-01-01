@@ -72,7 +72,7 @@ Write the answers to a JSON file in a temporary folder, not in the project. All 
 - `start` opens a window that can't be hidden? Leave it empty. Otherwise try it once before you trust it: see step 4.
 - `where` has folders like `tests/`, or endings like `*.test.js`.
 - One test tool only? Then one command. More of them: make `all` a list, like `["go test ./...", "(cd web && npm test)"]`, and leave `some` empty. Never join them with `&&`: an old failure in the first one would hide the others.
-- `"alone": true` under `tests` means that only one copy is tested at a time, for tests that start a site on a fixed port or use one database. `--look` and `--prove` fill it in when they see it, and say why. Without it, a builder can test the copy of another one. Unit tests don't need it, and then builders don't wait for each other: `"alone": false`.
+- `"alone": true` under `tests` means that only one copy is tested at a time, for tests that start a site on a fixed port or use one database. `--look` and `--prove` fill it in when they see it, and say why. Without it, a builder can test the copy of another one. Unit tests don't need it, and then builders don't wait for each other: `"alone": false`. Does the project's own test script already decide how many run at once? Then `false` too, or they wait in two lines.
 
 Run `python3 "${CLAUDE_SKILL_DIR}/add.py" "<the project folder>" <answers.json>`. If it stops, it has put everything back: fix the reason and run it again.
 

@@ -37,10 +37,10 @@
       }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/at_finish.py\"" }] }
+      { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/at_finish.py\"", "timeout": 14400 }] }
     ],
     "SubagentStop": [
-      { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/at_finish.py\"" }] }
+      { "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/at_finish.py\"", "timeout": 14400 }] }
     ]
   }
 }

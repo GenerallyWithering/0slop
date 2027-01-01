@@ -45,6 +45,7 @@ def merge(folder: Path, name: str) -> str:
 def ready(folder: Path, name: str, files: dict[str, str], *lines: str) -> Path:
     """A job that the testers said yes to. It proves these lines of the plan."""
     copy = job(folder, name, files, "Feature: Average" if lines else "Small change: average")
+    run(copy, "python3", str(folder / ".0slop/checks/go.py"), "--finish")
     plan = "".join(f"- [{'x' if line in lines else ' '}] {line} Test: tests/test_average.py::test_average\n" for line in (AVERAGE, DAYS))
     for who, report in (("qa", QA + f"## Plan\n{plan}"), ("wander", QA), ("style", STYLE)):
         said = look(folder, copy, who, report)
@@ -292,3 +293,26 @@ def test_an_undo_with_newer_work_on_top_is_tested(slow) -> None:
     hook(slow, "on_prompt", prompt="undo that")
     said = run(slow, "python3", ".0slop/checks/merge.py", "--undo").stdout
     assert "NOT DONE" in said and "test_uses" in said, said
+
+
+def test_one_agent_never_makes_everybody_wait_for_all_tests(slow) -> None:
+    """A builder ran all of them in the middle of the work, and every other job stood still for 34 minutes."""
+    copy, go = job(slow, "one", GOOD), str(slow / ".0slop/checks/go.py")
+    said = run(copy, "python3", go, "--test")
+    assert said.returncode == 1 and "NOTHING WAS TESTED" in said.stdout
+    assert whole_runs(slow) == 0
+    assert run(copy, "python3", go, "--test", "tests/test_far.py").returncode == 0
+    run(slow, "python3", go, "--test")
+    assert whole_runs(slow) == 1
+
+
+def test_a_merge_that_no_test_is_about_finds_the_projects_own_way_to_test(slow, tmp_path) -> None:
+    """Only the version changed, so all tests had to run. The script that runs them is in .0slop, and the merge didn't see it."""
+    write(slow, {".0slop/all_tests.py": "import pathlib, subprocess, sys\nsys.exit(subprocess.run(sys.argv[1], shell=True).returncode)\n"})
+    every = json.loads((slow / ".0slop/project.json").read_text())["tests"]["all"]
+    change(slow, "project.json", tests={**ANSWERS["tests"], "all": f"python3 .0slop/all_tests.py {json.dumps(every).replace('$', chr(92) + '$')}"})
+    ready(slow, "one", {"VERSION": "2\n"})
+    said = merge(slow, "one")
+    assert "Merged job/one" in said, said
+    assert whole_runs(slow) >= 1
+    assert (slow / ".0slop/all_tests.py").is_file() and (slow / ".0slop/checks/merge.py").is_file()

@@ -3,6 +3,8 @@
 import json
 import re
 import subprocess
+import sys
+import threading
 from pathlib import Path
 
 import kit
@@ -10,9 +12,10 @@ import computer
 import shaky
 import style
 import subscription
+import theirs
 import times
 from cards import problems
-from go import DRAFT, PICTURES, judge
+from go import DRAFT, PICTURES, fingerprint, judge, passes, tests_come_first
 from jobs import open_jobs, why_go_on, write_now
 
 from place import BASE, SENDS, is_test
@@ -20,6 +23,8 @@ from qa import problem_in as problem_in_report
 from trial import warnings_in
 
 MOST_TRIES = 3
+# Claude Code stops an agent after ten silent minutes.
+MOST_WAITING = 8 * 60
 TITLE = "## Result"
 LOOKS = ("qa", "wander", "style")
 BUILDERS = ("dev", "front-end")
@@ -31,12 +36,64 @@ def problem_in(copy: Path) -> str:
     ahead = kit.git("log", f"{BASE}..HEAD", "--oneline", where=copy)
     if not unsaved and not ahead:
         return ""
-    good, report = judge(copy, [])
+    good, report = judge(copy, [], since=0 if tests_come_first() else None)
     if not good:
         return report
     if unsaved:
         return f"Commit your work on a branch first. Not committed yet:\n{unsaved}"
-    return problems(copy) or style.no_test_yet(copy) or shaky.problem_in(copy) or new_warnings(warnings_in(report))
+    return problems(copy) or style.no_test_yet(copy) or steady(copy) or new_warnings(warnings_in(report))
+
+
+def steady(copy: Path) -> str:
+    return shaky.problem_in(copy, since=0 if tests_come_first() else None)
+
+
+def wait_for_tests(copy: Path) -> bool:
+    """It started them, and wants to end while they run. Says if they still run after the longest wait."""
+    folder = Path(kit.git("rev-parse", "--absolute-git-dir", where=copy))
+
+    def until_free() -> None:
+        for file in filter(Path.exists, (folder / "finishing.lock", folder / "judging.lock")):
+            with file.open("a") as held:
+                computer.lock(held)
+
+    waits = threading.Thread(target=until_free, daemon=True)
+    waits.start()
+    waits.join(MOST_WAITING)
+    return waits.is_alive()
+
+
+def answered(copy: Path) -> bool:
+    known = passes(kit.MAIN)
+    said = known.get(fingerprint(kit.MAIN, copy))
+    return bool(said) and (not said.get("good", True) or not shaky.new_tests(copy) or shaky.version_of(copy) in known)
+
+
+def tests_first(copy: Path) -> str:
+    """Slow tests can't run here: Claude Code stops the agent after ten silent minutes, and then what they said was lost."""
+    nothing_new = not kit.git("status", "--porcelain", where=copy) and not kit.git("log", f"{BASE}..HEAD", "--oneline", where=copy)
+    if not tests_come_first() or event.get("agent_type") == "style" or nothing_new and event.get("agent_type") not in LOOKS:
+        return ""
+    still_busy = wait_for_tests(copy)
+    asked = kit.NOTES / f"untested-{who}"
+    if answered(copy):
+        asked.unlink(missing_ok=True)
+        return ""
+    times_asked = int(asked.read_text()) if asked.exists() else 0
+    if times_asked >= MOST_TRIES and not still_busy:
+        asked.unlink()
+        builder_is_done()
+        print(json.dumps({"systemMessage": f"NOT TESTED. {event.get('agent_type') or 'This chat'} ended {MOST_TRIES + 1} times without the tests. Its result doesn't count. Run this in {copy}, and then send a tester: python3 .0slop/checks/go.py --finish"}))
+        sys.exit()
+    theirs.link(kit.MAIN, copy)
+    kit.NOTES.mkdir(exist_ok=True)
+    asked.write_text(str(times_asked + 1))
+    return (
+        "You are not done yet: nobody tested exactly these files. Run this now: python3 .0slop/checks/go.py --finish\n"
+        "Start it in the background, with a timeout of two hours (7200000), or Claude Code stops it while the others test. Then run the same command again: that one "
+        "waits for the first and gives the same answer, and nothing runs twice. Never stop it, and change nothing until it says what it found.\n"
+        + ("A test that shows a bug may fail. Then end with your whole report again." if event.get("agent_type") in LOOKS else "Fix what fails, commit it, and run it again. Then end with what you said before.")
+    )
 
 
 def rules_broken_in_tests(copy: Path) -> str:
@@ -97,10 +154,13 @@ who = event.get("agent_id") or event["session_id"]
 write_now(open_jobs())
 copy = kit.copy_of(Path(event["cwd"]))
 tries_file = kit.NOTES / f"tries-{who}"
+first = tests_first(copy) if copy else ""
+if first:
+    kit.send_back(first)
 if copy and event.get("agent_type") in LOOKS:
     problem = style.problem_in(kit.MAIN, copy, report_in(event)) if event["agent_type"] == "style" else rules_broken_in_tests(copy) or problem_in_report(kit.MAIN, copy, report_in(event), event["agent_type"] == "wander")
     if not problem and event["agent_type"] == "qa" and re.search(r"## Result\s+Ready\b", report_in(event)):
-        problem = shaky.problem_in(copy)
+        problem = steady(copy)
 else:
     problem = problem_in(copy) if copy else ""
 if not problem:

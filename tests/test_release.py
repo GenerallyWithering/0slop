@@ -104,6 +104,9 @@ def test_looking_sees_the_lock_and_the_other_chat(locked, tmp_path, monkeypatch)
         ("Release 0.7.4", True),
         ("ok, release v0.7.4 now please.", True),
         ("Looks good. Release version 0.7.4!", True),
+        ("just fucking relese it", True),
+        ("realease it NOW", True),
+        ("resale it", False),
         ("release 0.7.4 is broken on the other computer", False),
         ("The last release 0.7.4", False),
         ("release 0.7.4?", False),
@@ -119,3 +122,46 @@ def test_a_version_number_says_release_too(locked, words, counts) -> None:
     notes = locked / ".git/0slop/yes.json"
     kind = json.loads(notes.read_text()).get("kind") if notes.exists() else None
     assert (kind == "release") is counts
+
+
+def test_a_yes_to_a_release_stays_when_they_write_something_else(locked) -> None:
+    """The version wasn't merged yet, they wrote one more message, and their yes was gone."""
+    their_way(locked, OWN_WAY)
+    git(locked, "branch", "job/late", "daily~1")
+    write(locked, {"app/late.py": "Y = 1\n"})
+    said = hook(locked, "on_prompt", prompt="relese it").stdout
+    assert "counts for the next release" in said
+    hook(locked, "on_prompt", prompt="how long does this take? i want it done")
+    (locked / "app/late.py").unlink()
+    assert "Version 2 is out" in run(locked, *RELEASE).stdout
+    write(locked, {"app/again.py": "Z = 1\n"})
+    git(locked, "add", "-A")
+    git(locked, "commit", "-qm", "Newer")
+    assert "Only when" in run(locked, *RELEASE).stdout   # One yes is for one release.
+
+
+@pytest.mark.parametrize("words", ["wait", "no", "don't", "stop", "not yet", "undo that"])
+def test_a_yes_to_a_release_can_be_taken_back(locked, words) -> None:
+    their_way(locked, OWN_WAY)
+    hook(locked, "on_prompt", prompt="release it")
+    hook(locked, "on_prompt", prompt=words)
+    assert "Only when" in run(locked, *RELEASE).stdout
+
+
+def test_a_yes_to_a_release_is_old_the_next_day(locked) -> None:
+    their_way(locked, OWN_WAY)
+    hook(locked, "on_prompt", prompt="release it")
+    (locked / ".git/0slop/release.json").write_text('{"said": 1000}')
+    assert "Only when" in run(locked, *RELEASE).stdout
+
+
+def test_claude_hears_what_is_in_the_way_and_when_words_do_not_count(locked) -> None:
+    git(locked, "switch", "-qc", "job/open")
+    write(locked, {"app/open.py": "Y = 1\n"})
+    git(locked, "add", "-A")
+    git(locked, "commit", "-qm", "Open")
+    git(locked, "switch", "-q", "daily")
+    assert "Not merged yet, so not in this release: job/open" in hook(locked, "on_prompt", prompt="release it").stdout
+    hook(locked, "on_prompt", prompt="wait")
+    assert "don't count" in hook(locked, "on_prompt", prompt="this release needs to be done").stdout
+    assert hook(locked, "on_prompt", prompt="what is the weather").stdout == ""

@@ -9,12 +9,18 @@ import yes
 from jobs import building
 
 import plan
+from place import BASE
+from place import RELEASE as RELEASE_BRANCH
 
 # Claude Code starts some turns itself: with a tag, or with what an agent reported.
 NOT_FROM_THEM = ("<", "[Subagent hand-back]", "Another Claude session sent a message", "A peer session sent a message")
 SAYS_MERGE = re.compile(r"\bmerge (it|this|that|them|both|all)( both| all)?( anyway)?\b", re.IGNORECASE)
 SAYS_ALLOW = re.compile(r"\ballow (it|this|that)\b", re.IGNORECASE)
-SAYS_RELEASE = re.compile(r"\brelease (it|this|that)\b", re.IGNORECASE)
+# Also relese and realease: somebody in a hurry typed that, and nothing happened.
+RELEASE = r"re?a?l+e?a?s+a?e+"
+SAYS_RELEASE = re.compile(rf"\b{RELEASE} (it|this|that)\b", re.IGNORECASE)
+ABOUT_RELEASE = re.compile(rf"\b{RELEASE}\b", re.IGNORECASE)
+NO_RELEASE = re.compile(r"\b(don'?t|do not|not yet|cancel|undo|wait|hold (on|up|off)|stop|never ?mind|nvm|take (it|that) back)\b|^\W*no\W*$", re.IGNORECASE)
 SAYS_UNDO = re.compile(r"\bundo (it|this|that)\b", re.IGNORECASE)
 # "Can you undo that?" asks for it. "Can I undo that later?" only wants to know.
 ASKS_ABOUT_UNDO = re.compile(
@@ -30,7 +36,7 @@ AROUND_IT = (
     r"|bro|dude|(it )?looks good|i like it|love it|thats it|that's it"
 )
 # "Release 0.7.4" is clear when that's the whole sentence. "Release 0.7.4 is broken" only talks about it.
-RELEASES_A_VERSION = re.compile(rf"\W*(({AROUND_IT})\W+)*release (version |v)?\d+(\.\d+)+(\W+({AROUND_IT}))*[\s.!]*", re.IGNORECASE)
+RELEASES_A_VERSION = re.compile(rf"\W*(({AROUND_IT})\W+)*{RELEASE} (version |v)?\d+(\.\d+)+(\W+({AROUND_IT}))*[\s.!]*", re.IGNORECASE)
 ONLY_YES = re.compile(rf"(({GO}|{AROUND_IT}|undo|it|that|that one|take (it|that) out|correct|right)( |$))+", re.IGNORECASE)
 ONLY_GO = re.compile(rf"(({GO}|{AROUND_IT})( |$))+", re.IGNORECASE)
 HAS_GO = re.compile(rf"\b({GO})\b", re.IGNORECASE)
@@ -152,6 +158,29 @@ def undo(asked: str) -> dict:
     return said
 
 
+def in_the_way() -> str:
+    """What still stands between "release it" and the release."""
+    import theirs   # It loads half of the checks, and most messages don't need it.
+
+    jobs = kit.git("branch", "--format=%(refname:short)", "--no-merged", BASE, "--list", "job/*", where=kit.MAIN).splitlines()
+    return "\n".join(filter(None, [
+        f"Not merged yet, so not in this release: {', '.join(jobs)}." if jobs else "",
+        "" if theirs.all_ran(kit.MAIN) else f"All tests run first. They take {theirs.minutes(theirs.known().get('seconds', 0))}.",
+    ])) or "Nothing stands in the way."
+
+
+def about_release(words: str, said: dict) -> None:
+    """A yes is for one release, and stays until that is out or it is taken back. Claude hears it when the words don't count, or the person waits for nothing."""
+    if said.get("kind") == "release":
+        yes.release_it(kit.MAIN)
+        print('The person said "release it". That counts for the next release, also when they write more in the meantime. Tell them in one line what is still in the way:\n'
+              f"{in_the_way()}\nDo they mean work that isn't merged yet? Merge that first. Then run merge.py --release, without asking again.")
+    elif NO_RELEASE.search(words):
+        yes.no_release(kit.MAIN)
+    elif ABOUT_RELEASE.search(words) and not yes.may_release(kit.MAIN):
+        print('These words are about a release, and don\'t count as "release it". Do they want it out now? Then tell them right away to type only: release it')
+
+
 event = kit.event()
 prompt = event.get("prompt", "").replace("’", "'")
 if not prompt.lstrip().startswith(NOT_FROM_THEM):
@@ -159,6 +188,8 @@ if not prompt.lstrip().startswith(NOT_FROM_THEM):
     words = their_words(prompt, event.get("transcript_path", ""))
     numbers = numbers_in(words)
     before, said = yes.read(kit.MAIN), meaning(words)
+    if RELEASE_BRANCH:
+        about_release(words, said)
     asked = before["undo"] if before.get("kind") == "asked" else ""
     undoes = said.get("kind") == "undo" or bool(asked) and is_yes(words)
     yes.write(kit.MAIN, {**(undo(asked) if undoes else said), **({"numbers": numbers} if numbers else {})})

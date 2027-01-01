@@ -11,7 +11,7 @@ import cards
 import computer
 import plan
 import subscription
-from go import git, judge
+from go import git, judge, tests_come_first
 from place import BASE, is_test
 from theirs import HAS_NO_TESTS
 
@@ -146,7 +146,7 @@ def problem_in(main: Path, copy: Path, report: str, wanders: bool = False) -> st
         return problem
     if ready and not finished:
         return "A screen that doesn't look finished isn't ready. Write Not ready."
-    good, shown = judge(copy, [])
+    good, shown = judge(copy, [], since=0 if tests_come_first() else None)
     if ready and not good:
         return f"You wrote Ready, but this fails:\n{shown}"
     if not ready and good and finished and HAS_NO_TESTS not in shown:
