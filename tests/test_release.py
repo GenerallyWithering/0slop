@@ -1,5 +1,6 @@
 """A project that releases in its own way: its own lock on main, and a commit of its own there."""
 
+import json
 import os
 import subprocess
 
@@ -62,6 +63,12 @@ def test_its_own_way_goes_through_its_own_lock(locked) -> None:
     assert "released already" in run(locked, *RELEASE).stdout
 
 
+@pytest.mark.parametrize("command", ["RELEASE_COMMIT=$(git rev-parse daily) sh .0slop/release.sh", "export RELEASE_COMMIT=1; sh .0slop/release.sh"])
+def test_nobody_starts_its_own_way_by_hand(locked, command) -> None:
+    said = hook(locked, "protect_checks", tool_name="Bash", tool_input={"command": command}, cwd=str(locked))
+    assert said.returncode == 2 and "release it" in said.stderr
+
+
 @pytest.mark.parametrize("script", ["echo It is out\n", OWN_WAY.replace("TRIPS_RELEASE_OK=$commit ", "")])
 def test_a_release_that_did_not_reach_people_is_not_done(locked, script) -> None:
     their_way(locked, script)
@@ -88,3 +95,27 @@ def test_looking_sees_the_lock_and_the_other_chat(locked, tmp_path, monkeypatch)
     (chats / "old.jsonl").write_text("{}")
     os.utime(chats / "old.jsonl", (1, 1))
     assert "2 chats worked here" in add.look(locked)
+
+
+@pytest.mark.parametrize(
+    ("words", "counts"),
+    [
+        ("release it", True),
+        ("Release 0.7.4", True),
+        ("ok, release v0.7.4 now please.", True),
+        ("Looks good. Release version 0.7.4!", True),
+        ("release 0.7.4 is broken on the other computer", False),
+        ("The last release 0.7.4", False),
+        ("release 0.7.4?", False),
+        ("don't release 0.7.4", False),
+        ("release 0.7.4 when the tests pass", False),
+        ("release 0.7.4. wait", False),
+        ("release 7 files", False),
+        ('Send daily to GitHub. Nothing goes to main unless I say "release it".', False),
+    ],
+)
+def test_a_version_number_says_release_too(locked, words, counts) -> None:
+    hook(locked, "on_prompt", prompt=words)
+    notes = locked / ".git/0slop/yes.json"
+    kind = json.loads(notes.read_text()).get("kind") if notes.exists() else None
+    assert (kind == "release") is counts

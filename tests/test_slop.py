@@ -237,9 +237,53 @@ def test_at_the_end_all_tests_run_when_the_merges_only_ran_some(sloppy, tmp_path
 
 
 def test_the_commands_name_only_what_exists() -> None:
-    for name in ("find-slop", "fix-slop"):
+    for name in ("find-slop", "fix-slop", "clean-code"):
         text = (KIT / name / "SKILL.md").read_text()
-        for script, option in re.findall(r"<scripts>/(\w+)\.py(?: (--\w+))?", text):
+        for script, option in re.findall(r"<scripts>/(\w+)\.py(?: --code)?(?: (--\w+))?", text):
             assert option in (KIT / f"project/checks/{script}.py").read_text(), f"{name} says {script}.py {option}"
         for place in re.findall(r"\$\{CLAUDE_SKILL_DIR\}/(\S+?\.md)", text):
             assert (KIT / name / place).resolve().exists()
+
+
+# ---------- /clean-code
+
+COPIED = "".join(f"    step_{number} = value + {number}\n" for number in range(10))
+WORDY = {
+    "app/wordy.py": "def full(names):\n    if len(names) > 3:\n        return True\n    else:\n        return False\n",
+    "app/one.py": f"def one(value):\n{COPIED}    return step_9\n",
+    "app/two.py": f"def two(value):\n    print(value)\n{COPIED}    return step_9\n",
+}
+CLEAN = """## Sloppy code
+1. Asking if it is full takes 4 lines, and 1 does the same
+   Proof: `app/wordy.py:2-5`
+   Files: app/wordy.py
+   Takes: about 0.3% of a week
+"""
+
+
+def test_clean_code_sees_what_is_too_long_and_what_is_copied(sloppy) -> None:
+    write(sloppy, WORDY)
+    git(sloppy, "add", "-A")
+    git(sloppy, "commit", "-qm", "Wordy")
+    said = in_old(sloppy, "--code", "--look")
+    assert said.returncode == 0, said.stderr
+    assert "app/wordy.py: " in said.stdout and "(line 2)" in said.stdout
+    assert "app/one.py:2 and app/two.py:3, about 8 lines" in said.stdout
+    assert "NOT LOOKED AT" not in said.stdout and "monday" not in said.stdout
+
+
+def test_clean_code_keeps_a_list_of_its_own(sloppy, tmp_path) -> None:
+    assert run(sloppy, sys.executable, ".0slop/checks/theirs.py", "--prove").returncode == 0
+    write(sloppy, WORDY)
+    git(sloppy, "add", "-A")
+    git(sloppy, "commit", "-qm", "Wordy")
+    assert "/clean-code first" in in_old(sloppy, "--code", "--start").stdout
+    (tmp_path / "list.md").write_text(CLEAN)
+    said = in_old(sloppy, "--code", "--save", str(tmp_path / "list.md")).stdout
+    assert "Kept, 1 in all: 1 under Sloppy code" in said, said
+    assert "/find-slop first" in in_old(sloppy, "--start").stdout
+    assert "Small change: Asking if it is full takes 4 lines, and 1 does the same\n  Branch: job/clean1-1-<short-name>" in in_old(sloppy, "--code", "--start").stdout
+    git(sloppy, "commit", "-q", "--allow-empty", "-m", "Bug\n\nJob: qa/slop1-1-bug")
+    assert "0 of 1 are fixed" in in_old(sloppy, "--code").stdout
+    git(sloppy, "commit", "-q", "--allow-empty", "-m", "Shorter\n\nJob: qa/clean1-1-full")
+    assert "1 of 1 are fixed" in in_old(sloppy, "--code").stdout

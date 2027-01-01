@@ -45,3 +45,9 @@ def send_back(message: str) -> None:
     """Exit code 2 is how a hook tells Claude Code no. Claude sees the message."""
     print(message, file=sys.stderr)
     sys.exit(2)
+
+
+def ask(question: str) -> None:
+    """Claude Code shows the person the command and this question, also for commands that are allowed otherwise."""
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": question}}))
+    sys.exit(0)

@@ -7,6 +7,7 @@ import re
 import shlex
 from pathlib import Path
 
+import destroys
 import kit
 import theirs
 from place import ADDED, BASE, RELEASE, SETTINGS, is_test
@@ -21,6 +22,8 @@ WRITES_TO_GUARDED = re.compile(
     rf"(?<![-=])>\|?\s*[^\s;|&<>]*{INTO}"
     rf"|(\btee\b|\bsed\s+-i|\brm\b|\bmv\b|\bcp\b|\btruncate\b)[^|;&\n]*{INTO}"
 )
+# Where the output goes. It ends at a ; or && that sticks to it, or the next command would belong to this one.
+WRITES_TO = re.compile(r"""\d?>>?[&|]?\s*("[^"]*"|'[^']*'|[^\s;&|()<>"']+)""")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
 SHELL = re.compile(r"\b(ba|z)?sh\b(?!\S*\.)")
 RUNS_ITS_TEXT = re.compile(rf"{SHELL.pattern}|\b(python[\d.]*|node)\s+(-\s*)?<<")
@@ -84,7 +87,7 @@ def without_text(command: str, runs: re.Pattern[str] = SHELL) -> str:
 
 def one_by_one(command: str) -> list[list[str]]:
     """The words of every command in this line. A | between quotes is part of a word."""
-    reader = shlex.shlex(re.sub(r"\d?>&?\s*\S+", " ", command).replace("\n", " ; "), posix=True, punctuation_chars=True)
+    reader = shlex.shlex(WRITES_TO.sub(" ", command).replace("\n", " ; "), posix=True, punctuation_chars=True)
     reader.whitespace_split = True
     reader.commenters = ""
     parts: list[list[str]] = [[]]
@@ -174,11 +177,20 @@ def why_not_run(command: str, cwd: Path, is_helper: bool) -> str:
         return "That opens a window on the person's screen while they do something else. Show it in the chat."
     if is_helper and shows_a_window(written, cwd):
         return "That can open a window on the person's screen. Drive the app with a test: python3 checks/go.py --test tests/<file>"
+    if "RELEASE_COMMIT=" in command:
+        return 'Only checks/merge.py --release starts a release, after the person said "release it" and the tests passed.'
     if TO_MAIN.search(command):
         return f"{BASE} only changes through checks/merge.py."
     if any(kit.git("branch", "--show-current", where=copy) == BASE for copy in map(kit.copy_of, changed_places(command, cwd)) if copy):
         return f"You are on {BASE}. Make a branch first, as a separate command: git switch -c job/<name>"
     return ""
+
+
+def ask_or_stop(lost: str, event: dict) -> None:
+    """The main chat asks the person, with a button. An agent in the background can't, so it hands back."""
+    if "agent_id" in event or event.get("permission_mode") in ("bypassPermissions", "dontAsk"):
+        kit.send_back(f"Blocked. This deletes for good: {lost}. Is there another way, like moving it or saving it in git first? Otherwise leave it, and say in your answer what the person has to decide.")
+    kit.ask(f"This deletes for good: {lost}. Is that okay?")
 
 
 event = kit.event()
@@ -191,3 +203,8 @@ else:
     reason = why_not_edit(Path(event["tool_input"].get("file_path", "/")), event.get("agent_type", ""))
 if reason:
     kit.send_back(f"Blocked. {reason}")
+if event["tool_name"] == "Bash":
+    typed = event["tool_input"]["command"]
+    lost = destroys.what_is_lost(without_text(typed, RUNS_ITS_TEXT), typed, Path(event["cwd"]), one_by_one)
+    if lost:
+        ask_or_stop(lost, event)

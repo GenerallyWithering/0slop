@@ -1,5 +1,7 @@
 """The list of what is wrong in this project. /find-slop makes it and /fix-slop works through it.
 
+With --code as the first word it is the other list: code that works and is sloppy. /clean-code makes that one and works through it.
+
     python3 checks/slop.py                  what is fixed and what is left
     python3 checks/slop.py --look           what the scripts can see in the whole project. Changes nothing
     python3 checks/slop.py --save FILE      checks a new list and keeps it
@@ -25,6 +27,7 @@ import merge
 import plan
 import run
 import secrets_check
+import shorter
 import subscription
 import theirs
 from found import ChecksBroken, Problem
@@ -34,8 +37,7 @@ from place import ADDED, BASE, SETTINGS, git, is_test, main_copy
 from running import minutes
 
 AGAIN = "ZERO_SLOP_LOOKS"
-LIST = ".git/0slop/slop.json"
-HURTS, ANNOYS, STAYS = SECTIONS = ("Can hurt", "Gets in the way", "Can stay")
+STAYS = "Can stay"
 LONGEST = 200
 MOST_PLACES = 12
 BIG = 800
@@ -48,7 +50,20 @@ TAKES = {False: re.compile(r"about (\d+(?:\.\d+)?)(?: to (\d+(?:\.\d+)?))?% of a
 # What these rules see can really go wrong for somebody. The others are about how code is written.
 CAN_HURT = {"no-secrets", "no-ignored-errors", "file-must-parse", "breaks-when-it-runs", "no-skipped-tests"}
 EXAMPLE = {False: "about 0.5% of a week", True: "about $2"}
-NO_LIST = "There is no list yet. The person has to type /find-slop first. That one only looks."
+
+
+@dataclass(frozen=True)
+class Kind:
+    file: str
+    sections: tuple[str, ...]
+    branch: str
+    job: str
+    no_list: str
+
+
+BUGS = Kind(".git/0slop/slop.json", ("Can hurt", "Gets in the way", STAYS), "slop", "Bug", "There is no list yet. The person has to type /find-slop first. That one only looks.")
+CODE = Kind(".git/0slop/clean.json", ("Sloppy code",), "clean", "Small change", "There is no list yet. The person has to type /clean-code first, without anything behind it. That only looks.")
+KIND = CODE if sys.argv[1:2] == ["--code"] else BUGS
 
 
 class Wrong(Exception):
@@ -89,10 +104,10 @@ def is_private(name: str) -> bool:
 def wrong_with(main: Path, text: str) -> list[str]:
     """Everything at once, so it gets corrected in one go."""
     items = items_in(text)
-    wrong = [f'There is no part called "{name}". Use these, in this order: {", ".join(SECTIONS)}.' for name in sorted({item.section for item in items} - set(SECTIONS))]
-    order = [SECTIONS.index(item.section) for item in items if item.section in SECTIONS]
+    wrong = [f'There is no part called "{name}". Use these, in this order: {", ".join(KIND.sections)}.' for name in sorted({item.section for item in items} - set(KIND.sections))]
+    order = [KIND.sections.index(item.section) for item in items if item.section in KIND.sections]
     if order != sorted(order):
-        wrong.append(f"The worst comes first: {', '.join(SECTIONS)}.")
+        wrong.append(f"The worst comes first: {', '.join(KIND.sections)}.")
     if [item.number for item in items] != list(range(1, len(items) + 1)):
         wrong.append("The numbers have to go 1, 2, 3 through the whole list.")
     for item in items:
@@ -128,11 +143,11 @@ def places_that_are_not_there(main: Path, item: Item) -> list[str]:
 
 
 def read(main: Path) -> dict:
-    return json.loads((main / LIST).read_text()) if (main / LIST).exists() else {}
+    return json.loads((main / KIND.file).read_text()) if (main / KIND.file).exists() else {}
 
 
 def write(main: Path, kept: dict) -> None:
-    write_whole(main / LIST, json.dumps(kept, indent=2, ensure_ascii=False))
+    write_whole(main / KIND.file, json.dumps(kept, indent=2, ensure_ascii=False))
 
 
 def save(main: Path, text: str) -> str:
@@ -142,7 +157,7 @@ def save(main: Path, text: str) -> str:
     if wrong := wrong_with(main, text):
         raise Wrong("\n".join(wrong))
     write(main, {"round": read(main).get("round", 0) + 1, "at": time.time(), "text": text, "left": {}})
-    counts = ", ".join(f"{sum(item.section == name for item in items)} under {name}" for name in SECTIONS)
+    counts = ", ".join(f"{sum(item.section == name for item in items)} under {name}" for name in KIND.sections)
     said = f"Kept, {len(items)} in all: {counts}. Fixing what needs it takes {total(items)}. That is a guess."
     return f"{said}\n\nShow the person exactly these lines:\n\n{for_the_person(items, {}, {})}"
 
@@ -160,7 +175,7 @@ def total(items: list[Item]) -> str:
 def fixed(main: Path, kept: dict) -> dict[int, str]:
     """Which numbers are in the app now, and with which job. After an undo, a number is open again by itself."""
     recent = set(git("log", f"--since=@{int(kept['at'])}", "--format=%H", BASE, where=main).splitlines())
-    named = re.compile(rf"\bslop{kept['round']}((?:-\d+)+)\b")
+    named = re.compile(rf"\b{KIND.branch}{kept['round']}((?:-\d+)+)\b")
     found: dict[int, str] = {}
     for commit, title in jobs_in(main):
         lines = git("log", "-1", "--format=%B", commit, where=main).splitlines() if commit in recent else []
@@ -173,7 +188,7 @@ def fixed(main: Path, kept: dict) -> dict[int, str]:
 def standing(main: Path) -> str:
     kept = read(main)
     if not kept:
-        return NO_LIST
+        return KIND.no_list
     done, items = fixed(main, kept), items_in(kept["text"])
     behind = git("rev-list", "--count", f"--since=@{int(kept['at'])}", BASE, where=main)
     made = time.strftime("%B %d, %H:%M", time.localtime(kept["at"]))
@@ -182,7 +197,7 @@ def standing(main: Path) -> str:
 
 def for_the_person(items: list[Item], done: dict[int, str], left: dict[str, str]) -> str:
     told = []
-    for section in SECTIONS:
+    for section in KIND.sections:
         lines = [f"{item.number}. {item.what}{became(item, done, left)}" for item in items if item.section == section]
         told += [f"## {section}", *lines, ""] if lines else []
     return "\n".join(told).rstrip()
@@ -198,7 +213,7 @@ def start(main: Path, numbers: list[int]) -> str:
     """What to fix now. What can stay only gets fixed when the person names its number."""
     kept = read(main)
     if not kept:
-        raise Wrong(NO_LIST)
+        raise Wrong(KIND.no_list)
     items = {item.number: item for item in items_in(kept["text"])}
     if unknown := [str(number) for number in numbers if number not in items]:
         raise Wrong(f"The list has no {', '.join(unknown)}. It goes from 1 to {len(items)}.")
@@ -218,13 +233,13 @@ def start(main: Path, numbers: list[int]) -> str:
 
 
 def as_a_job(item: Item, many: int) -> str:
-    return "\n".join([f"Bug: {item.what}", f"  Branch: job/slop{many}-{item.number}-<short-name>", f"  Files: {item.files}", f"  Proof: {item.proof}", f"  {item.section}. {item.takes}".rstrip()])
+    return "\n".join([f"{KIND.job}: {item.what}", f"  Branch: job/{KIND.branch}{many}-{item.number}-<short-name>", f"  Files: {item.files}", f"  Proof: {item.proof}", f"  {item.section}. {item.takes}".rstrip()])
 
 
 def leave(main: Path, number: str, why: str) -> str:
     kept = read(main)
     if number not in {str(item.number) for item in items_in(kept.get("text", ""))}:
-        raise Wrong(f"The list has no {number}." if kept else NO_LIST)
+        raise Wrong(f"The list has no {number}." if kept else KIND.no_list)
     kept["left"][number] = " ".join(why.split())
     write(main, kept)
     return f"{number} stays as it is, and the list says why."
@@ -234,7 +249,7 @@ def finish(main: Path) -> str:
     """Merges only ran the tests about their own change when all of them take long."""
     kept = read(main)
     if not kept:
-        raise Wrong(NO_LIST)
+        raise Wrong(KIND.no_list)
     again = ""
     if fixed(main, kept) and ADDED and theirs.every_command() and not theirs.all_ran(main):
         with merge.throwaway(main) as copy:
@@ -259,6 +274,10 @@ def used(main: Path, kept: dict) -> str:
 
 def look(main: Path) -> str:
     names = [name for name in run.project_files(main) if not is_private(name)]
+    if KIND == CODE:
+        code = [name for name in names if name.endswith(theirs.CODE)]
+        app = [name for name in code if not is_test(name)]
+        return "\n\n".join(filter(None, [last_time(main), shorter.look(main, app), about_tests(main, names), big_files(main, names)]))
     parts = [last_time(main), about_tests(main, names), about_code(main, names), big_files(main, names), written_down(main)]
     return "\n\n".join(filter(None, parts))
 
@@ -347,11 +366,12 @@ def written_down(main: Path) -> str:
 
 def main() -> str:
     here, words = main_copy(Path.cwd()), sys.argv[1:]
+    words = words[1:] if KIND == CODE else words
     own = computer.python(here)
     # The tools that look at the code are next to 0Slop's own Python.
     # Only once, whatever the paths look like: a .venv can be a link.
     if words == ["--look"] and own.exists() and AGAIN not in os.environ:
-        return subprocess.run([str(own), __file__, "--look"], stdout=subprocess.PIPE, text=True, check=True, env={**os.environ, AGAIN: "1"}).stdout.rstrip()
+        return subprocess.run([str(own), __file__, *sys.argv[1:]], stdout=subprocess.PIPE, text=True, check=True, env={**os.environ, AGAIN: "1"}).stdout.rstrip()
     if not words:
         return standing(here)
     if words == ["--look"]:

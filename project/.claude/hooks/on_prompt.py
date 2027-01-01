@@ -29,6 +29,8 @@ AROUND_IT = (
     r"ok|okay|agreed|yes|yea|yeah|yep|sure|cool|nice|good|great|perfect|alright|now|and|then|so|just|pls|please|lets|let's"
     r"|bro|dude|(it )?looks good|i like it|love it|thats it|that's it"
 )
+# "Release 0.7.4" is clear when that's the whole sentence. "Release 0.7.4 is broken" only talks about it.
+RELEASES_A_VERSION = re.compile(rf"\W*(({AROUND_IT})\W+)*release (version |v)?\d+(\.\d+)+(\W+({AROUND_IT}))*[\s.!]*", re.IGNORECASE)
 ONLY_YES = re.compile(rf"(({GO}|{AROUND_IT}|undo|it|that|that one|take (it|that) out|correct|right)( |$))+", re.IGNORECASE)
 ONLY_GO = re.compile(rf"(({GO}|{AROUND_IT})( |$))+", re.IGNORECASE)
 HAS_GO = re.compile(rf"\b({GO})\b", re.IGNORECASE)
@@ -52,7 +54,7 @@ SAYS_NUMBER = re.compile(
     r"|(?:^\W*|\b(?:just|only|use|most) )(one)(?=\W*$)|(?<!ty[ -])\b(one)(?= (?:agent|builder|dollar|at a time|at once)\b)",
     re.IGNORECASE,
 )
-SAYS_WAIT = re.compile(r"\b(don'?t|not|never|before|until|if|when|should|did)\b", re.IGNORECASE)
+SAYS_WAIT = re.compile(r"\b(don'?t|not|never|before|until|unless|if|when|should|did)\b", re.IGNORECASE)
 
 
 def written_by_claude(transcript: str) -> str:
@@ -104,6 +106,13 @@ def says_undo(words: str) -> bool:
     return any(SAYS_UNDO.search(one) and not ASKS_ABOUT_UNDO.search(one) for one in sentences)
 
 
+def says_release(words: str) -> bool:
+    if "?" in words or TAKES_BACK.search(words):
+        return False
+    sentences = re.split(r"[!\n]+|\.(?!\d)", words)
+    return bool(SAYS_RELEASE.search(words)) or any(RELEASES_A_VERSION.fullmatch(one) for one in sentences)
+
+
 def numbers_in(words: str) -> list[float]:
     """Also eight, not only 8."""
     written = [NUMBERS.index(next(filter(None, found.groups())).lower()) + 1 for found in SAYS_NUMBER.finditer(words)]
@@ -116,7 +125,7 @@ def meaning(words: str) -> dict:
         return {"kind": "wait"} if merge else {}
     if says_undo(words):
         return {"kind": "undo"}
-    if SAYS_RELEASE.search(words) and "?" not in words:
+    if says_release(words):
         return {"kind": "release"}
     if merge:
         many = merge[1].lower() in ("them", "both", "all")

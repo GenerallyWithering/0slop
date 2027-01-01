@@ -39,7 +39,7 @@ RELEASES = re.compile(r"main|master|prod|production|stable|live|releases?([/-].*
 # Folders and files with these names are only named, never opened.
 PRIVATE_FOLDER = re.compile(r"private|secrets?|credentials?|passwords?|therapy|journals?|diary|diaries|medical", re.IGNORECASE)
 PRIVATE_FILE = re.compile(r"\.env(rc)?(?!.*(example|sample|template|dist)$)(\..+)?|(secrets?|credentials?|passwords?)\.(json|ya?ml|toml|ini|txt|env)|.+\.(pem|key|p12)|id_(rsa|ed25519)", re.IGNORECASE)
-WANTED = {"branch": str, "release": str, "release_with": str, "send": bool, "guarded": list, "private": list, "link": list, "install": str, "packages": list, "env": dict, "start_env": dict, "start": str, "checks": list, "tests": dict}
+WANTED = {"branch": str, "release": str, "release_with": str, "send": bool, "message_end": str, "guarded": list, "private": list, "link": list, "install": str, "packages": list, "env": dict, "start_env": dict, "start": str, "checks": list, "tests": dict}
 
 # In a project of their own, 0Slop's files have other places than in a new app.
 MOVED = [

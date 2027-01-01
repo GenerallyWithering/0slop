@@ -287,6 +287,7 @@ def allowed(main: Path, copy: Path, branch: str, version: str, rules: str) -> No
 def put_on_main(main: Path, copy: Path, message: str, before: tuple[str, dict[Path, bytes]]) -> str:
     """Returns the new commit."""
     git("add", "--all", where=copy)
+    message = "\n\n".join(filter(None, [message, SETTINGS.get("message_end", "")]))
     commit = git("commit-tree", git("write-tree", where=copy), "-p", before[0], "-m", message, where=copy)
     with alone(main, WRITING):
         if state(main) != before:

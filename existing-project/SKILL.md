@@ -44,6 +44,7 @@ Write the answers to a JSON file in a temporary folder, not in the project. All 
   "release": "the branch that people download, if that is another one",
   "release_with": "",
   "send": false,
+  "message_end": "",
   "guarded": ["AGENTS.md", "tools/check_numbers.py", ".githooks/"],
   "private": ["docs/chats/"],
   "link": [".venv", "node_modules"],
@@ -59,6 +60,7 @@ Write the answers to a JSON file in a temporary folder, not in the project. All 
 
 - `release_with` stays empty when a plain push to the release branch is enough. Does the project have its own way, like a lock in a git hook, a commit of its own, or a version number? Then it is the project's own command for that. Are it only steps in its rules? Write them in `.0slop/release.sh`, exactly as the rules say, after 0Slop is added, and put `sh .0slop/release.sh` here. It gets the tested commit in `RELEASE_COMMIT`, and it may never skip one of the project's locks. Read it again with the person's rules next to it: nobody can try it out without releasing.
 - `send` is only true when the person wants every finished job on GitHub right away, and the project's rules allow it.
+- `message_end` goes under the message of every commit that 0Slop makes. Do the project's rules, or its last commits, always have the same words, like `[skip ci]` to keep GitHub from starting a paid run? Then put those here.
 - `guarded` has its rule files, its git hooks like `.githooks/`, and what its rules say nobody may change.
 - `private` has folders and files of the project that no agent may read, like saved chats, a diary or keys. A folder ends with `/`. Start with what `--look` calls private, and add what the project's own rules say.
 - `link` has the folders with installed packages, and files that git ignores but the app needs, like a version file that the installation makes. No secrets and no saved data. Are they missing here? Install them first, the way the project says.

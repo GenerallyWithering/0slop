@@ -37,6 +37,7 @@ Say the same sentence again when you want the newest version.
 - **New app:** open an empty folder in a new chat and type `/new-project`. It makes Mac apps and websites.
 - **Something you already have:** open its folder in a new chat and type `/existing-project`. Your files don't change, and "take 0Slop out" removes all of it.
 - **Something you have is a mess:** type `/find-slop`. It only looks, and gives you a list of everything that's wrong, worst first. Then `/fix-slop` fixes that list.
+- **It works, but the code is sloppy:** type `/clean-code`. It finds things like 10 lines that could be 2, and only changes what you pick. Your app does exactly the same after it.
 - **Forgot how it works:** type `/0slop`.
 
 [GUIDE.md](GUIDE.md) has the rest.

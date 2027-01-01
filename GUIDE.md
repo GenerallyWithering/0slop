@@ -29,6 +29,8 @@ Two commands, for any project, also one that was never made with 0Slop:
 
 `/fix-slop 1 3` only does numbers 1 and 3. Things that are ugly but work stay as they are, unless you name their number. Did it stop halfway, for example because your week is almost used up? Type `/fix-slop` again later, and it goes on.
 
+**The code works, but it's sloppy?** That's `/clean-code`. It looks for 10 lines that could be 2, copied code and code nothing uses, and gives you a list. `/clean-code 1 3` cleans up only those, and `/clean-code all` does everything. Your app does exactly the same after it.
+
 ## Talk about a plan
 
 The plan is a page called `new-plan.md`. Open the Diff view to read it. Hover over a line and click the **+** to comment on it, then press ⌘ and Return (Ctrl and Enter on Windows) to send all your comments. You can also just say it in the chat.

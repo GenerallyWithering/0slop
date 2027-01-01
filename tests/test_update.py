@@ -161,3 +161,43 @@ def test_notes_from_the_old_name_come_along(kit, tmp_path) -> None:
     update.update(folder, [], [])
     assert (folder / ".git/0slop/can-wait.json").read_text() == "[1]"
     assert not (folder / ".git/g-kit").exists()
+
+
+def test_a_stop_halfway_puts_the_kit_back_and_leaves_other_work(kit, tmp_path, monkeypatch) -> None:
+    folder = tmp_path / "app"
+    two_versions(kit, folder)
+
+    def stopped(folder: Path) -> None:
+        (folder / "src/app.py").write_text("written meanwhile\n")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(update, "prove", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        update.update(folder, [], [])
+    assert (folder / "checks/run.py").read_text() == "old\n" and (folder / "gone.py").exists()
+    assert not (folder / "added.py").exists()
+    assert (folder / "src/app.py").read_text() == "written meanwhile\n"
+    assert git(folder, "diff", "--name-only") == "src/app.py"
+
+
+def test_after_a_power_cut_the_next_update_starts_clean(kit, tmp_path, monkeypatch) -> None:
+    folder = tmp_path / "app"
+    two_versions(kit, folder)
+    real = update.put_back
+    with monkeypatch.context() as cut:
+        cut.setattr(update, "put_back", lambda folder: None)
+        cut.setattr(update, "prove", lambda folder: (_ for _ in ()).throw(KeyboardInterrupt))
+        with pytest.raises(KeyboardInterrupt):
+            update.update(folder, [], [])
+    assert (folder / "checks/run.py").read_text() == "new\n" and update.put_back is real
+    assert "A better rule" in update.update(folder, [], [])
+    assert git(folder, "status", "--porcelain") == "" and not (folder / update.HALFWAY).exists()
+
+
+def test_work_written_during_the_tests_is_not_in_the_update(kit, tmp_path, monkeypatch) -> None:
+    folder = tmp_path / "app"
+    two_versions(kit, folder)
+    monkeypatch.setattr(update, "prove", lambda folder: (folder / "src/app.py").write_text("written meanwhile\n"))
+    update.update(folder, [], [])
+    assert git(folder, "show", "HEAD:src/app.py") == "mine"
+    assert git(folder, "diff", "--name-only") == "src/app.py"

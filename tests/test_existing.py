@@ -23,7 +23,7 @@ OLD = {
 }
 PYTEST = f'"{sys.executable}" -m pytest -q -p no:cacheprovider'
 ANSWERS = {
-    "branch": "daily", "release": "main", "release_with": "", "send": False, "guarded": ["AGENTS.md", "tools/frozen.py"], "private": ["docs/chats/"], "link": [], "install": "", "packages": [],
+    "branch": "daily", "release": "main", "release_with": "", "send": False, "message_end": "[skip ci]", "guarded": ["AGENTS.md", "tools/frozen.py"], "private": ["docs/chats/"], "link": [], "install": "", "packages": [],
     "env": {"TRIPS_HOME": "{home}/trips"}, "start_env": {"FAKE": "made up"}, "start": "echo $FAKE saved in $TRIPS_HOME", "checks": [],
     "tests": {"where": ["tests/"], "all": PYTEST, "some": PYTEST + " {files}"},
 }
@@ -222,6 +222,7 @@ def test_a_new_failure_stops_the_merge_and_an_old_one_does_not(proven) -> None:
     assert look(proven, copy, "style", STYLE).returncode == 0
     done = run(proven, *script)
     assert "Merged job/one into daily" in done.stdout, done.stdout + done.stderr
+    assert git(proven, "log", "-1", "--format=%B").endswith("[skip ci]")
     assert git(proven, "ls-files") == "\n".join(sorted([*OLD, "tests/test_average.py"]))
     assert git(proven, "status", "--porcelain") == ""
     assert git(proven, "rev-parse", "main") == before
@@ -236,6 +237,7 @@ def test_a_new_failure_stops_the_merge_and_an_old_one_does_not(proven) -> None:
 
     hook(proven, "on_prompt", prompt="undo that")
     assert "is out again" in run(proven, "python3", ".0slop/checks/merge.py", "--undo").stdout
+    assert git(proven, "log", "-1", "--format=%B").endswith("[skip ci]")
     assert (proven / "app/trips.py").read_text() == OLD["app/trips.py"]
     assert "Trips are added up" not in (proven / ".0slop/docs/choices.md").read_text()
 

@@ -9,6 +9,8 @@ import pytest
         "git commit --no-verify -m x",
         "git commit -m x",
         "git add . && git commit -m x",
+        "ls 2>/dev/null; git commit -m x",
+        "ls >/dev/null 2>&1&&git commit -m x",
         "git push origin main",
         "git push origin job:main",
         "git push",

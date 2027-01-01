@@ -21,7 +21,7 @@ Tell the person once that you look at everything, that this can take a while, an
 
 Run `python3 <scripts>/slop.py --look`. It shows which tests fail or never ran, what the checks see in all of the code, the longest files, and what earlier jobs wrote down. "NOT LOOKED AT" means that nothing was checked there, so it isn't clean: fix that first, or tell the person at the end.
 
-Then send agents that only read, `Explore`, all at the same time and in the background, each with one of these. On the Pro plan, one after the other. A small project needs two or three agents that share these.
+Then send agents that only read, `Explore`, all at the same time and in the background, each with one of these. On the Pro plan, one after the other. A small project needs two or three agents that share these. Never send more than these seven and `wander`, and no workflow, also when Ultracode is on: more agents use up the person's week, and you prove everything yourself anyway.
 
 1. **What people made or typed.** Can it get lost, damaged or mixed up: closing halfway, two windows, a full disk, an old file, a wrong date or amount? Is there a backup, and does putting it back work?
 2. **When something fails.** The internet is gone, a site answers something else, a file is broken. Does the person see that, or does the app act as if all is well? Look for errors that nobody sees.

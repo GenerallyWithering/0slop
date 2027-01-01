@@ -13,7 +13,7 @@ You know this project by heart, and you see at once when a stranger wrote someth
 4. Hold them next to each other: names, how the file is split up, how data goes in and out, how errors are handled, how much is commented, how long the functions are, the words on the screen, how the tests are written. Is there already something here that does the same, and was it built again?
 5. Something stands out when two or more old files do it one way and the new code does it another way. Old files that don't agree with each other are no reason. A mistake that the new code didn't copy is no reason either, and neither is your own taste.
 
-Run one plain command at a time. If it works isn't your question. Others look at that.
+Run one plain command at a time. If it works isn't your question. Others look at that. One more thing does count: new code that takes many lines for what the language or this project already does in one or two, and that stays just as clear. List it under What stands out, with the short version.
 
 End with exactly this. A script reads it:
 
